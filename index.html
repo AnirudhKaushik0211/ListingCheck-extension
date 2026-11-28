@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'">
+<meta name="referrer" content="no-referrer">
+<title>ListingCheck: flags product-listing contradictions that lead to returns</title>
+<meta name="description" content="A Chrome and Edge extension that flags contradictions inside an Amazon product listing, ranked by return risk. Everything runs in your browser.">
+<link rel="stylesheet" href="landing.css">
+</head>
+<body>
+<main>
+<section class="hero">
+<h1>ListingCheck</h1>
+<p class="tag">Flags product-listing contradictions that lead to returns, right on the page.</p>
+<ul class="chips">
+<li>Return-risk ranked</li>
+<li>Size chart &amp; fit feedback</li>
+<li>Nothing leaves your browser</li>
+</ul>
+<div class="btns">
+<a class="btn primary" href="https://github.com/AnirudhKaushik0211/ListingCheck-extension#install">Install</a>
+<a class="btn ghost" href="#checks">What it checks</a>
+</div>
+<figure class="shot">
+<img src="docs/screenshots/fit-inconsistency.png" width="760" height="520" alt="ListingCheck panel on a synthetic product page: High return risk, the product details say Regular fit but the bullets say Slim fit">
+<figcaption>Chrome and Edge, amazon.in and amazon.com. The screenshot uses an invented product.</figcaption>
+</figure>
+</section>
+<h2>Who it helps</h2>
+<ul class="plain">
+<li><strong>Shoppers:</strong> avoid ordering the wrong size or fit.</li>
+<li><strong>Catalogue and listing-quality teams:</strong> find attributes that disagree inside one listing.</li>
+<li><strong>Sellers:</strong> audit your own listings before customers do.</li>
+<li><strong>Marketplace operations:</strong> spot the listing defects that drive returns.</li>
+<li><strong>Researchers:</strong> study how often listings contradict themselves.</li>
+</ul>
+<h2 id="checks">What it checks</h2>
+<table>
+<thead><tr><th>Layer</th><th>Example finding</th><th>Return risk</th></tr></thead>
+<tbody>
+<tr><td>Size and fit</td><td>Bullets say &quot;Slim fit&quot;; product details say &quot;Regular&quot;</td><td class="risk">High</td></tr>
+<tr><td>Size chart</td><td>Size options offer 2XL; the chart does not list it</td><td class="risk">Medium</td></tr>
+<tr><td>Customer fit feedback</td><td>Customers say it runs small (60%); the listing gives no sizing advice</td><td class="risk">High</td></tr>
+<tr><td>Colour, and photo colour</td><td>Title says Navy Blue; details say Red</td><td class="risk">Medium</td></tr>
+<tr><td>Material</td><td>Title says 100% cotton; details say polyester</td><td class="risk">Medium</td></tr>
+<tr><td>Dimensions</td><td>Title width differs from the details width</td><td class="risk">High</td></tr>
+<tr><td>Pack and unit count</td><td>Title says Pack of 2; details say 3 items</td><td class="risk">Medium</td></tr>
+<tr><td>Gender and age group</td><td>Title says Men; department says Women</td><td class="risk">High</td></tr>
+</tbody>
+</table>
+<p class="note">Also care, compatibility, electrical, warranty and product class. <a href="https://github.com/AnirudhKaushik0211/ListingCheck-extension/blob/main/docs/CHECKS.md">See all checks</a></p>
+<h2>How it works</h2>
+<ol class="plain">
+<li><strong>Reads the page.</strong> Selected variant, title, bullets, product-details tables, description, A+ text and breadcrumb. Of the reviews it reads only Amazon&#39;s own fit summary.</li>
+<li><strong>Compares attribute by attribute.</strong> The size chart is read invisibly where possible.</li>
+<li><strong>Shows a ranked panel.</strong> Findings sit under a pill at the bottom right, with return risk, the matching phrases and a &quot;Why / rule used&quot; line.</li>
+</ol>
+<h2>Privacy</h2>
+<p>ListingCheck reads the page you are on, downloads only the product&#39;s own images and size chart from Amazon, and sends nothing anywhere else.</p>
+<h2>Limits</h2>
+<ul class="plain">
+<li>Text-based checks, plus a coarse photo colour. There is no image recognition.</li>
+<li>Size charts that are only an image are not read.</li>
+<li>Seller data may be wrong, so a finding says two parts of a listing disagree, not which is right.</li>
+<li>Findings are &quot;apparent inconsistencies&quot;. No accuracy claim is made, so expect false alarms and misses.</li>
+</ul>
+<h2>How it was made</h2>
+<p>Specified by Anirudh Kaushik (product, checks and tests); implemented with AI coding agents.</p>
+<section class="more"><h2>More projects by Anirudh</h2><ul>
+<li><strong>ClaimCheck</strong>: Checks food-label claims on Amazon.in against India&#39;s FSSAI rules. <a href="https://anirudhkaushik0211.github.io/ClaimCheck-audit/">Site</a></li>
+<li><strong>listing-mismatch</strong>: Catches product listings whose photo contradicts the text. <a href="https://anirudhkaushik0211.github.io/listing-mismatch/">Site</a></li>
+</ul></section>
+<footer class="author">
+<p class="nav"><a href="https://github.com/AnirudhKaushik0211/ListingCheck-extension">Source on GitHub</a> &middot; <a href="https://github.com/AnirudhKaushik0211/ListingCheck-extension/blob/main/CHANGELOG.md">Changelog</a></p>
+<p>Built by Anirudh Kaushik, Account Consultant at Amazon, working on catalogue quality. <a href="https://www.linkedin.com/in/anirudh-kaushik0211/">LinkedIn</a></p>
+<p class="fine">Personal project. Not affiliated with, endorsed by, or using any data from Amazon.</p>
+</footer>
+</main>
+</body>
+</html>

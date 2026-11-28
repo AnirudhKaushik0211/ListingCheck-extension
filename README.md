@@ -8,7 +8,7 @@
 
 `Return-risk ranked` · `Size chart & fit feedback` · `Nothing leaves your browser`
 
-**[Install](#install)** · **[What it checks](#what-it-checks)** · [Check rules](docs/CHECKS.md) · [Changelog](CHANGELOG.md)
+**[Website](https://anirudhkaushik0211.github.io/ListingCheck-extension/)** · **[Install](#install)** · **[What it checks](#what-it-checks)** · [Check rules](docs/CHECKS.md) · [Changelog](CHANGELOG.md)
 
 Chrome and Edge · amazon.in and amazon.com · Latest: 0.3.0 · Screenshots use invented products.
 
