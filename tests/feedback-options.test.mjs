@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { JSDOM } from 'jsdom';
+import { makeRecord, validateRecord, REASONS, MAX_RECORDS } from '../src/feedback-schema.mjs';
+import { saveFeedback } from '../src/feedback.mjs';
+import { buildExport, splitStored } from '../src/options.mjs';
+import { makeChrome, ROOT, OPTIONS_JS } from './helpers.mjs';
+
+const finding = { attr: 'fit-class', tier: 'inconsistent', risk: 'high', headline: 'Apparent inconsistency: x'.repeat(30), evidence: [{ sourceLabel: 'Title', text: 'Slim Fit '.repeat(20) }, { sourceLabel: 'Selected style', text: 'Relaxed' }] };
+const record = (o = {}) => makeRecord({ asin: 'B0SYNTH001', pageUrl: 'https://www.amazon.in/dp/B0SYNTH001?x=1#y', finding }, { reason: 'wording-ok', note: 'n\u0001ote' }, { version: '0.1.0' , ...o });
+
+test('records are built from state, clipped and carry no page text beyond short values', () => {
+  const r = record();
+  assert.equal(r.schema, 1);
+  assert.equal(r.pageUrl, 'https://www.amazon.in/dp/B0SYNTH001');
+  assert.ok(r.values.every((v) => v.length <= 60));
+  assert.ok(r.headline.length <= 200);
+  assert.equal(r.note, 'n ote');
+  assert.deepEqual(r.sources, ['Title', 'Selected style']);
+  assert.deepEqual(validateRecord(r), r);
+});
+test('validation rejects unknown attributes, tiers, risks, reasons and schemas', () => {
+  const r = record();
+  for (const bad of [{ attr: 'x' }, { tier: 'consistent' }, { risk: 'urgent' }, { reason: 'nope' }, { schema: 2 }, { id: '' }, { ts: 'yesterday' }]) assert.equal(validateRecord({ ...r, ...bad }), null, JSON.stringify(bad));
+  assert.equal(validateRecord(null), null);
+  assert.ok(Object.keys(REASONS).includes('photo-misjudged'));
+});
+test('saving: ok, storage unavailable, write failure, and the 500 record limit', async () => {
+  globalThis.chrome = makeChrome();
+  assert.deepEqual(await saveFeedback(record()), { ok: true });
+  assert.equal(Object.keys(globalThis.chrome.store).length, 1);
+  globalThis.chrome = undefined;
+  assert.equal((await saveFeedback(record())).error, 'storage-unavailable');
+  globalThis.chrome = makeChrome({ failSet: true });
+  assert.equal((await saveFeedback(record())).error, 'write-failed');
+  globalThis.chrome = makeChrome();
+  for (let i = 0; i < MAX_RECORDS; i++) globalThis.chrome.store['fb:' + i] = { schema: 1 };
+  assert.equal((await saveFeedback(record())).error, 'full');
+  globalThis.chrome = undefined;
+});
+test('export keeps the schema name and unreadable records', () => {
+  const good = record();
+  const { records, unreadable } = splitStored({ ['fb:' + good.id]: good, 'fb:bad': { schema: 9 }, other: 1 });
+  assert.equal(records.length, 1);
+  assert.equal(unreadable.length, 1);
+  const exp = buildExport(records.map((r) => r.value), unreadable.map((u) => u.value), { version: '0.1.0' }, new Date('2026-01-02T03:04:05Z'));
+  assert.equal(exp.schema, 'listingcheck-feedback/1');
+  assert.equal(exp.exportedAt, '2026-01-02T03:04:05.000Z');
+  assert.doesNotThrow(() => JSON.parse(JSON.stringify(exp)));
+});
+test('options page lists, deletes, exports and stores the photo setting', async () => {
+  const html = readFileSync(join(ROOT, 'extension/options.html'), 'utf8');
+  const d = new JSDOM(html, { url: 'chrome-extension://abc/options.html', runScripts: 'outside-only' });
+  const w = d.window;
+  const chrome = makeChrome();
+  const good = record();
+  chrome.store['fb:' + good.id] = good;
+  w.chrome = chrome;
+  let blobText = null;
+  w.URL.createObjectURL = (b) => { blobText = b; return 'blob:x'; };
+  w.URL.revokeObjectURL = () => {};
+  w.HTMLAnchorElement.prototype.click = function click() { this.clicked = this.download; };
+  w.eval(OPTIONS_JS());
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(w.document.querySelectorAll('#rows tr').length, 1);
+  assert.match(w.document.querySelector('#rows tr').textContent, /fit-class/);
+  assert.equal(w.document.getElementById('photoColour').checked, true);
+  const box = w.document.getElementById('photoColour');
+  box.checked = false;
+  box.dispatchEvent(new w.Event('change'));
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(chrome.store.settings.photoColour, false);
+  w.document.getElementById('export').click();
+  const text = await blobText.text();
+  assert.equal(JSON.parse(text).schema, 'listingcheck-feedback/1');
+  w.document.querySelector('#rows button').click();
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(w.document.querySelectorAll('#rows tr').length, 0);
+  assert.equal(w.document.getElementById('empty').hidden, false);
+  w.close();
+});

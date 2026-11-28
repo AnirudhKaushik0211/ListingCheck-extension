@@ -1,0 +1,1290 @@
+{
+ "Fit | amazon.in | a": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Fit: consistent across Product details: Fit type and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Fit | amazon.in | b": {
+  "tier": "inconsistent",
+  "risk": "high",
+  "headline": "Listing says 'Relaxed' (Product details: Fit type) — but 'Slim Fit' (Title).",
+  "why": "Buyers may pick the wrong fit.",
+  "caveat": ""
+ },
+ "Fit | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check fit — only one source states it."
+ },
+ "Fit | amazon.in | d": {
+  "tier": "note",
+  "risk": "high",
+  "headline": "Listing says 'Slim' (Product details: Fit type) — but 'Skinny Fit' (Title).",
+  "why": "Buyers may pick the wrong fit.",
+  "caveat": ""
+ },
+ "Fit | amazon.com | a": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Fit: consistent across Product details: Fit type and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Fit | amazon.com | b": {
+  "tier": "inconsistent",
+  "risk": "high",
+  "headline": "Listing says 'Relaxed' (Product details: Fit type) — but 'Slim Fit' (Title).",
+  "why": "Buyers may pick the wrong fit.",
+  "caveat": ""
+ },
+ "Fit | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check fit — only one source states it."
+ },
+ "Fit | amazon.com | d": {
+  "tier": "note",
+  "risk": "high",
+  "headline": "Listing says 'Slim' (Product details: Fit type) — but 'Skinny Fit' (Title).",
+  "why": "Buyers may pick the wrong fit.",
+  "caveat": ""
+ },
+ "Size / special size type | amazon.in | a": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Size type: consistent across Product details: Special size type and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Size / special size type | amazon.in | b": {
+  "tier": "inconsistent",
+  "risk": "high",
+  "headline": "Listing says 'Petite' (Product details: Special size type) — but 'Plus Size' (Title).",
+  "why": "Buyers may pick the wrong size range.",
+  "caveat": ""
+ },
+ "Size / special size type | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check size type — only one source states it."
+ },
+ "Size / special size type | amazon.in | d": {
+  "tier": "note",
+  "risk": "high",
+  "headline": "Listing says 'Plus Size' (Product details: Special size type) — but 'Big & Tall' (Title).",
+  "why": "Buyers may pick the wrong size range.",
+  "caveat": ""
+ },
+ "Size / special size type | amazon.com | a": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Size type: consistent across Product details: Special size type and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Size / special size type | amazon.com | b": {
+  "tier": "inconsistent",
+  "risk": "high",
+  "headline": "Listing says 'Petite' (Product details: Special size type) — but 'Plus Size' (Title).",
+  "why": "Buyers may pick the wrong size range.",
+  "caveat": ""
+ },
+ "Size / special size type | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check size type — only one source states it."
+ },
+ "Size / special size type | amazon.com | d": {
+  "tier": "note",
+  "risk": "high",
+  "headline": "Listing says 'Plus Size' (Product details: Special size type) — but 'Big & Tall' (Title).",
+  "why": "Buyers may pick the wrong size range.",
+  "caveat": ""
+ },
+ "Size system | amazon.in | a": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Size system: consistent across Selected size and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Size system | amazon.in | b": {
+  "tier": "inconsistent",
+  "risk": "high",
+  "headline": "Listing says 'UK 8' (Selected size) — but 'US 8' (Title).",
+  "why": "Buyers may pick the wrong size.",
+  "caveat": ""
+ },
+ "Size system | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check size system — only one source states it."
+ },
+ "Size system | amazon.in | d": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Size system: consistent across Selected size and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Size system | amazon.com | a": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Size system: consistent across Selected size and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Size system | amazon.com | b": {
+  "tier": "inconsistent",
+  "risk": "high",
+  "headline": "Listing says 'UK 8' (Selected size) — but 'US 8' (Title).",
+  "why": "Buyers may pick the wrong size.",
+  "caveat": ""
+ },
+ "Size system | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check size system — only one source states it."
+ },
+ "Size system | amazon.com | d": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Size system: consistent across Selected size and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Size advice (runs small) | amazon.in | a": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check size advice — only one source states it."
+ },
+ "Size advice (runs small) | amazon.in | b": {
+  "tier": "inconsistent",
+  "risk": "high",
+  "headline": "Listing says 'True to size' (Bullets) — but 'runs small' (Description).",
+  "why": "Buyers may pick the wrong size.",
+  "caveat": "Description and A+ text may cover other variants."
+ },
+ "Size advice (runs small) | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check size advice — not found on this page."
+ },
+ "Size advice (runs small) | amazon.in | d": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check size advice — not found on this page."
+ },
+ "Size advice (runs small) | amazon.com | a": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check size advice — only one source states it."
+ },
+ "Size advice (runs small) | amazon.com | b": {
+  "tier": "inconsistent",
+  "risk": "high",
+  "headline": "Listing says 'True to size' (Bullets) — but 'runs small' (Description).",
+  "why": "Buyers may pick the wrong size.",
+  "caveat": "Description and A+ text may cover other variants."
+ },
+ "Size advice (runs small) | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check size advice — not found on this page."
+ },
+ "Size advice (runs small) | amazon.com | d": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check size advice — not found on this page."
+ },
+ "Size chart vs options | amazon.in | a": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Size chart: the size options and the size chart list the same sizes.",
+  "why": "",
+  "caveat": ""
+ },
+ "Size chart vs options | amazon.in | b": {
+  "tier": "inconsistent",
+  "risk": "high",
+  "headline": "Size options offer '2XL' — but the size chart does not list it.",
+  "why": "Buyers may pick a size the chart does not describe.",
+  "caveat": ""
+ },
+ "Size chart vs options | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check size chart — no size chart table on the page."
+ },
+ "Size chart vs options | amazon.in | d": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Size chart: the size options and the size chart list the same sizes.",
+  "why": "",
+  "caveat": ""
+ },
+ "Size chart vs options | amazon.com | a": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Size chart: the size options and the size chart list the same sizes.",
+  "why": "",
+  "caveat": ""
+ },
+ "Size chart vs options | amazon.com | b": {
+  "tier": "inconsistent",
+  "risk": "high",
+  "headline": "Size options offer '2XL' — but the size chart does not list it.",
+  "why": "Buyers may pick a size the chart does not describe.",
+  "caveat": ""
+ },
+ "Size chart vs options | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check size chart — no size chart table on the page."
+ },
+ "Size chart vs options | amazon.com | d": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Size chart: the size options and the size chart list the same sizes.",
+  "why": "",
+  "caveat": ""
+ },
+ "Gender / age | amazon.in | a": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Gender / age group: consistent across Product details: Department, Breadcrumb and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Gender / age | amazon.in | b": {
+  "tier": "inconsistent",
+  "risk": "high",
+  "headline": "Listing says 'Men' (Product details: Department) — but 'Women's' (Title).",
+  "why": "Buyers may order for the wrong person or size scale.",
+  "caveat": ""
+ },
+ "Gender / age | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check gender / age group — only one source states it."
+ },
+ "Gender / age | amazon.in | d": {
+  "tier": "note",
+  "risk": "high",
+  "headline": "Listing says 'Men' (Product details: Department) — but 'Unisex' (Title).",
+  "why": "Buyers may order for the wrong person or size scale.",
+  "caveat": ""
+ },
+ "Gender / age | amazon.com | a": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Gender / age group: consistent across Product details: Department, Breadcrumb and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Gender / age | amazon.com | b": {
+  "tier": "inconsistent",
+  "risk": "high",
+  "headline": "Listing says 'mens' (Product details: Department) — but 'Women's' (Title).",
+  "why": "Buyers may order for the wrong person or size scale.",
+  "caveat": ""
+ },
+ "Gender / age | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check gender / age group — only one source states it."
+ },
+ "Gender / age | amazon.com | d": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Gender / age group: consistent across Product details: Department and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Colour name | amazon.in | a": {
+  "tier": "consistent",
+  "risk": "medium",
+  "headline": "✓ Colour: consistent across Product details: Colour and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Colour name | amazon.in | b": {
+  "tier": "inconsistent",
+  "risk": "medium",
+  "headline": "Listing says 'Red' (Product details: Colour) — but 'Blue' (Title).",
+  "why": "Buyers may receive a colour they did not expect.",
+  "caveat": ""
+ },
+ "Colour name | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "medium",
+  "text": "Can't check colour — only one source states it."
+ },
+ "Colour name | amazon.in | d": {
+  "tier": "consistent",
+  "risk": "medium",
+  "headline": "✓ Colour: consistent across Product details: Colour and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Colour name | amazon.com | a": {
+  "tier": "consistent",
+  "risk": "medium",
+  "headline": "✓ Colour: consistent across Product details: Color and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Colour name | amazon.com | b": {
+  "tier": "inconsistent",
+  "risk": "medium",
+  "headline": "Listing says 'Red' (Product details: Color) — but 'Blue' (Title).",
+  "why": "Buyers may receive a colour they did not expect.",
+  "caveat": ""
+ },
+ "Colour name | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "medium",
+  "text": "Can't check colour — only one source states it."
+ },
+ "Colour name | amazon.com | d": {
+  "tier": "consistent",
+  "risk": "medium",
+  "headline": "✓ Colour: consistent across Product details: Color and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Photo colour | amazon.in | a": {
+  "tier": "consistent",
+  "risk": "medium",
+  "headline": "✓ Colour: consistent across Main photo and Product details: Colour.",
+  "why": "",
+  "caveat": ""
+ },
+ "Photo colour | amazon.in | b": {
+  "tier": "note",
+  "risk": "medium",
+  "headline": "Listing says 'Red' (Product details: Colour) — but the main photo looks mostly blue (90%).",
+  "why": "Buyers may receive a colour they did not expect.",
+  "caveat": "Read from the main photo; lighting can shift colours."
+ },
+ "Photo colour | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "medium",
+  "text": "Can't check colour — not found on this page."
+ },
+ "Photo colour | amazon.in | d": {
+  "tier": "unchecked",
+  "risk": "medium",
+  "text": "Can't check colour — only one source states it."
+ },
+ "Photo colour | amazon.com | a": {
+  "tier": "consistent",
+  "risk": "medium",
+  "headline": "✓ Colour: consistent across Main photo and Product details: Color.",
+  "why": "",
+  "caveat": ""
+ },
+ "Photo colour | amazon.com | b": {
+  "tier": "note",
+  "risk": "medium",
+  "headline": "Listing says 'Red' (Product details: Color) — but the main photo looks mostly blue (90%).",
+  "why": "Buyers may receive a colour they did not expect.",
+  "caveat": "Read from the main photo; lighting can shift colours."
+ },
+ "Photo colour | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "medium",
+  "text": "Can't check colour — not found on this page."
+ },
+ "Photo colour | amazon.com | d": {
+  "tier": "unchecked",
+  "risk": "medium",
+  "text": "Can't check colour — only one source states it."
+ },
+ "Material / composition | amazon.in | a": {
+  "tier": "consistent",
+  "risk": "medium",
+  "headline": "✓ Material: consistent across Product details: Material and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Material / composition | amazon.in | b": {
+  "tier": "inconsistent",
+  "risk": "medium",
+  "headline": "Listing says 'PU' (Product details: Outer material) — but 'Genuine Leather' (Title).",
+  "why": "Buyers may receive a different material than they expected.",
+  "caveat": ""
+ },
+ "Material / composition | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "medium",
+  "text": "Can't check material — only one source states it."
+ },
+ "Material / composition | amazon.in | d": {
+  "tier": "consistent",
+  "risk": "medium",
+  "headline": "✓ Material: consistent across Product details: Sole material and Bullets.",
+  "why": "",
+  "caveat": ""
+ },
+ "Material / composition | amazon.com | a": {
+  "tier": "consistent",
+  "risk": "medium",
+  "headline": "✓ Material: consistent across Product details: Fabric type and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Material / composition | amazon.com | b": {
+  "tier": "inconsistent",
+  "risk": "medium",
+  "headline": "Listing says 'PU' (Product details: Outer material) — but 'Genuine Leather' (Title).",
+  "why": "Buyers may receive a different material than they expected.",
+  "caveat": ""
+ },
+ "Material / composition | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "medium",
+  "text": "Can't check material — only one source states it."
+ },
+ "Material / composition | amazon.com | d": {
+  "tier": "consistent",
+  "risk": "medium",
+  "headline": "✓ Material: consistent across Product details: Sole material and Bullets.",
+  "why": "",
+  "caveat": ""
+ },
+ "Dimensions / seating | amazon.in | a": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Dimensions and seating: consistent across Product details: Product Dimensions and Bullets.",
+  "why": "",
+  "caveat": ""
+ },
+ "Dimensions / seating | amazon.in | b": {
+  "tier": "inconsistent",
+  "risk": "high",
+  "headline": "Listing says '130 x 60 x 75 cm' (Product details: Product Dimensions) — but '120 x 60 x 75 cm' (Bullets).",
+  "why": "The item may not fit the space or seat as many people as expected.",
+  "caveat": ""
+ },
+ "Dimensions / seating | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check dimensions and seating — only one source states it."
+ },
+ "Dimensions / seating | amazon.in | d": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Dimensions and seating: consistent across Product details: Product Dimensions and Bullets.",
+  "why": "",
+  "caveat": ""
+ },
+ "Dimensions / seating | amazon.com | a": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Dimensions and seating: consistent across Product details: Product Dimensions and Bullets.",
+  "why": "",
+  "caveat": ""
+ },
+ "Dimensions / seating | amazon.com | b": {
+  "tier": "inconsistent",
+  "risk": "high",
+  "headline": "Listing says '47\"D x 23\"W x 30\"H' (Product details: Product Dimensions) — but '90 x 60 x 75 cm' (Bullets).",
+  "why": "The item may not fit the space or seat as many people as expected.",
+  "caveat": ""
+ },
+ "Dimensions / seating | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check dimensions and seating — only one source states it."
+ },
+ "Dimensions / seating | amazon.com | d": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Dimensions and seating: consistent across Product details: Product Dimensions and Bullets.",
+  "why": "",
+  "caveat": ""
+ },
+ "Pack / unit count | amazon.in | a": {
+  "tier": "consistent",
+  "risk": "medium",
+  "headline": "✓ Pack size: consistent across Product details: Number of items and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Pack / unit count | amazon.in | b": {
+  "tier": "inconsistent",
+  "risk": "medium",
+  "headline": "Listing says 'Pack of 3' (Selected style) — but 'Pack of 2' (Title).",
+  "why": "Buyers may receive more or fewer items than they expected.",
+  "caveat": ""
+ },
+ "Pack / unit count | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "medium",
+  "text": "Can't check pack size — only one source states it."
+ },
+ "Pack / unit count | amazon.in | d": {
+  "tier": "note",
+  "risk": "medium",
+  "headline": "Listing says '1' (Selected pack) — but '10.00 Count' (Product details: Unit Count).",
+  "why": "Buyers may receive more or fewer items than they expected.",
+  "caveat": "Unit Count often counts the pieces in a set, not the packs sold."
+ },
+ "Pack / unit count | amazon.com | a": {
+  "tier": "consistent",
+  "risk": "medium",
+  "headline": "✓ Pack size: consistent across Product details: Number of items and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Pack / unit count | amazon.com | b": {
+  "tier": "inconsistent",
+  "risk": "medium",
+  "headline": "Listing says 'Pack of 3' (Selected style) — but 'Pack of 2' (Title).",
+  "why": "Buyers may receive more or fewer items than they expected.",
+  "caveat": ""
+ },
+ "Pack / unit count | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "medium",
+  "text": "Can't check pack size — only one source states it."
+ },
+ "Pack / unit count | amazon.com | d": {
+  "tier": "note",
+  "risk": "medium",
+  "headline": "Listing says '1' (Selected pack) — but '10.00 Count' (Product details: Unit Count).",
+  "why": "Buyers may receive more or fewer items than they expected.",
+  "caveat": "Unit Count often counts the pieces in a set, not the packs sold."
+ },
+ "Assembly | amazon.in | a": {
+  "tier": "consistent",
+  "risk": "low",
+  "headline": "✓ Assembly: consistent across Product details: Assembly required and Bullets.",
+  "why": "",
+  "caveat": ""
+ },
+ "Assembly | amazon.in | b": {
+  "tier": "inconsistent",
+  "risk": "low",
+  "headline": "Listing says 'No assembly required' (Bullets) — but 'Easy to assemble' (Description).",
+  "why": "Buyers may not expect to assemble the item.",
+  "caveat": "Description and A+ text may cover other variants."
+ },
+ "Assembly | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "low",
+  "text": "Can't check assembly — only one source states it."
+ },
+ "Assembly | amazon.in | d": {
+  "tier": "consistent",
+  "risk": "low",
+  "headline": "✓ Assembly: consistent across Bullets and Description.",
+  "why": "",
+  "caveat": ""
+ },
+ "Assembly | amazon.com | a": {
+  "tier": "consistent",
+  "risk": "low",
+  "headline": "✓ Assembly: consistent across Product details: Assembly required and Bullets.",
+  "why": "",
+  "caveat": ""
+ },
+ "Assembly | amazon.com | b": {
+  "tier": "inconsistent",
+  "risk": "low",
+  "headline": "Listing says 'No assembly required' (Bullets) — but 'Easy to assemble' (Description).",
+  "why": "Buyers may not expect to assemble the item.",
+  "caveat": "Description and A+ text may cover other variants."
+ },
+ "Assembly | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "low",
+  "text": "Can't check assembly — only one source states it."
+ },
+ "Assembly | amazon.com | d": {
+  "tier": "consistent",
+  "risk": "low",
+  "headline": "✓ Assembly: consistent across Bullets and Description.",
+  "why": "",
+  "caveat": ""
+ },
+ "Care | amazon.in | a": {
+  "tier": "consistent",
+  "risk": "low",
+  "headline": "✓ Care instructions: consistent across Product details: Care instructions and Bullets.",
+  "why": "",
+  "caveat": ""
+ },
+ "Care | amazon.in | b": {
+  "tier": "inconsistent",
+  "risk": "low",
+  "headline": "Listing says 'Hand Wash Only' (Product details: Care instructions) — but 'Machine washable' (Bullets).",
+  "why": "Buyers may care for the item the wrong way.",
+  "caveat": ""
+ },
+ "Care | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "low",
+  "text": "Can't check care instructions — only one source states it."
+ },
+ "Care | amazon.in | d": {
+  "tier": "note",
+  "risk": "low",
+  "headline": "Listing says 'Machine Wash' (Product details: Care instructions) — but 'hand wash' (Bullets).",
+  "why": "Buyers may care for the item the wrong way.",
+  "caveat": ""
+ },
+ "Care | amazon.com | a": {
+  "tier": "consistent",
+  "risk": "low",
+  "headline": "✓ Care instructions: consistent across Product details: Care Instructions and Bullets.",
+  "why": "",
+  "caveat": ""
+ },
+ "Care | amazon.com | b": {
+  "tier": "inconsistent",
+  "risk": "low",
+  "headline": "Listing says 'Hand Wash Only' (Product details: Care instructions) — but 'Machine washable' (Bullets).",
+  "why": "Buyers may care for the item the wrong way.",
+  "caveat": ""
+ },
+ "Care | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "low",
+  "text": "Can't check care instructions — only one source states it."
+ },
+ "Care | amazon.com | d": {
+  "tier": "note",
+  "risk": "low",
+  "headline": "Listing says 'Machine Wash' (Product details: Care instructions) — but 'hand wash' (Bullets).",
+  "why": "Buyers may care for the item the wrong way.",
+  "caveat": ""
+ },
+ "Compatibility | amazon.in | a": {
+  "tier": "consistent",
+  "risk": "medium",
+  "headline": "✓ Compatibility: consistent across Title and Product details: Compatible devices.",
+  "why": "",
+  "caveat": ""
+ },
+ "Compatibility | amazon.in | b": {
+  "tier": "inconsistent",
+  "risk": "medium",
+  "headline": "Listing says 'iPhone 15 Pro' (Title) — but 'iPhone 13, iPhone 14' (Product details: Compatible devices).",
+  "why": "The accessory may not fit the buyer's device.",
+  "caveat": ""
+ },
+ "Compatibility | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "medium",
+  "text": "Can't check compatibility — not found on this page."
+ },
+ "Compatibility | amazon.in | d": {
+  "tier": "consistent",
+  "risk": "medium",
+  "headline": "✓ Compatibility: consistent across Title and Product details: Compatible devices.",
+  "why": "",
+  "caveat": ""
+ },
+ "Compatibility | amazon.com | a": {
+  "tier": "consistent",
+  "risk": "medium",
+  "headline": "✓ Compatibility: consistent across Title and Product details: Compatible devices.",
+  "why": "",
+  "caveat": ""
+ },
+ "Compatibility | amazon.com | b": {
+  "tier": "inconsistent",
+  "risk": "medium",
+  "headline": "Listing says 'iPhone 15 Pro' (Title) — but 'iPhone 13, iPhone 14' (Product details: Compatible devices).",
+  "why": "The accessory may not fit the buyer's device.",
+  "caveat": ""
+ },
+ "Compatibility | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "medium",
+  "text": "Can't check compatibility — not found on this page."
+ },
+ "Compatibility | amazon.com | d": {
+  "tier": "consistent",
+  "risk": "medium",
+  "headline": "✓ Compatibility: consistent across Title and Product details: Compatible devices.",
+  "why": "",
+  "caveat": ""
+ },
+ "Electrical | amazon.in | a": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Electrical specs: consistent across Product details: Wattage and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Electrical | amazon.in | b": {
+  "tier": "inconsistent",
+  "risk": "high",
+  "headline": "Listing says '1200 Watts' (Product details: Wattage) — but '1500W' (Title).",
+  "why": "The item may not work with the buyer's power supply.",
+  "caveat": ""
+ },
+ "Electrical | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check electrical specs — only one source states it."
+ },
+ "Electrical | amazon.in | d": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Electrical specs: consistent across Product details: Wattage and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Electrical | amazon.com | a": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Electrical specs: consistent across Product details: Wattage and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Electrical | amazon.com | b": {
+  "tier": "inconsistent",
+  "risk": "high",
+  "headline": "Listing says '1200 Watts' (Product details: Wattage) — but '1500W' (Title).",
+  "why": "The item may not work with the buyer's power supply.",
+  "caveat": ""
+ },
+ "Electrical | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check electrical specs — only one source states it."
+ },
+ "Electrical | amazon.com | d": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Electrical specs: consistent across Product details: Wattage and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Warranty | amazon.in | a": {
+  "tier": "consistent",
+  "risk": "low",
+  "headline": "✓ Warranty: consistent across Product details: Warranty and Bullets.",
+  "why": "",
+  "caveat": ""
+ },
+ "Warranty | amazon.in | b": {
+  "tier": "inconsistent",
+  "risk": "low",
+  "headline": "Listing says '1 Year Manufacturer Warranty' (Product details: Warranty) — but '2 year warranty' (Bullets).",
+  "why": "Buyers may expect a different warranty.",
+  "caveat": ""
+ },
+ "Warranty | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "low",
+  "text": "Can't check warranty — only one source states it."
+ },
+ "Warranty | amazon.in | d": {
+  "tier": "consistent",
+  "risk": "low",
+  "headline": "✓ Warranty: consistent across Product details: Warranty and Bullets.",
+  "why": "",
+  "caveat": ""
+ },
+ "Warranty | amazon.com | a": {
+  "tier": "consistent",
+  "risk": "low",
+  "headline": "✓ Warranty: consistent across Product details: Warranty and Bullets.",
+  "why": "",
+  "caveat": ""
+ },
+ "Warranty | amazon.com | b": {
+  "tier": "inconsistent",
+  "risk": "low",
+  "headline": "Listing says '1-Year Limited Warranty' (Product details: Warranty) — but '2 year warranty' (Bullets).",
+  "why": "Buyers may expect a different warranty.",
+  "caveat": ""
+ },
+ "Warranty | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "low",
+  "text": "Can't check warranty — only one source states it."
+ },
+ "Warranty | amazon.com | d": {
+  "tier": "consistent",
+  "risk": "low",
+  "headline": "✓ Warranty: consistent across Product details: Warranty and Bullets.",
+  "why": "",
+  "caveat": ""
+ },
+ "Sleeve | amazon.in | a": {
+  "tier": "consistent",
+  "risk": "low",
+  "headline": "✓ Sleeve: consistent across Product details: Sleeve type and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Sleeve | amazon.in | b": {
+  "tier": "inconsistent",
+  "risk": "low",
+  "headline": "Listing says 'Long Sleeve' (Product details: Sleeve type) — but 'Short Sleeve' (Title).",
+  "why": "Buyers may receive a different sleeve length than they expected.",
+  "caveat": ""
+ },
+ "Sleeve | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "low",
+  "text": "Can't check sleeve — only one source states it."
+ },
+ "Sleeve | amazon.in | d": {
+  "tier": "note",
+  "risk": "low",
+  "headline": "Listing says 'Long Sleeve' (Product details: Sleeve type) — but '3/4 Sleeve' (Title).",
+  "why": "Buyers may receive a different sleeve length than they expected.",
+  "caveat": ""
+ },
+ "Sleeve | amazon.com | a": {
+  "tier": "consistent",
+  "risk": "low",
+  "headline": "✓ Sleeve: consistent across Product details: Sleeve type and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Sleeve | amazon.com | b": {
+  "tier": "inconsistent",
+  "risk": "low",
+  "headline": "Listing says 'Long Sleeve' (Product details: Sleeve type) — but 'Short Sleeve' (Title).",
+  "why": "Buyers may receive a different sleeve length than they expected.",
+  "caveat": ""
+ },
+ "Sleeve | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "low",
+  "text": "Can't check sleeve — only one source states it."
+ },
+ "Sleeve | amazon.com | d": {
+  "tier": "note",
+  "risk": "low",
+  "headline": "Listing says 'Long Sleeve' (Product details: Sleeve type) — but '3/4 Sleeve' (Title).",
+  "why": "Buyers may receive a different sleeve length than they expected.",
+  "caveat": ""
+ },
+ "Closure | amazon.in | a": {
+  "tier": "consistent",
+  "risk": "low",
+  "headline": "✓ Closure: consistent across Product details: Closure type and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Closure | amazon.in | b": {
+  "tier": "inconsistent",
+  "risk": "low",
+  "headline": "Listing says 'Slip On' (Product details: Closure type) — but 'Lace-up' (Title).",
+  "why": "Buyers may receive a different closure than they expected.",
+  "caveat": ""
+ },
+ "Closure | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "low",
+  "text": "Can't check closure — only one source states it."
+ },
+ "Closure | amazon.in | d": {
+  "tier": "consistent",
+  "risk": "low",
+  "headline": "✓ Closure: consistent across Product details: Closure type and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Closure | amazon.com | a": {
+  "tier": "consistent",
+  "risk": "low",
+  "headline": "✓ Closure: consistent across Product details: Closure type and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Closure | amazon.com | b": {
+  "tier": "inconsistent",
+  "risk": "low",
+  "headline": "Listing says 'Slip On' (Product details: Closure type) — but 'Lace-up' (Title).",
+  "why": "Buyers may receive a different closure than they expected.",
+  "caveat": ""
+ },
+ "Closure | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "low",
+  "text": "Can't check closure — only one source states it."
+ },
+ "Closure | amazon.com | d": {
+  "tier": "consistent",
+  "risk": "low",
+  "headline": "✓ Closure: consistent across Product details: Closure type and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Pattern | amazon.in | a": {
+  "tier": "consistent",
+  "risk": "low",
+  "headline": "✓ Pattern: consistent across Product details: Pattern and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Pattern | amazon.in | b": {
+  "tier": "inconsistent",
+  "risk": "low",
+  "headline": "Listing says 'Solid' (Product details: Pattern) — but 'Plaid' (Title).",
+  "why": "Buyers may receive a different pattern than they expected.",
+  "caveat": ""
+ },
+ "Pattern | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "low",
+  "text": "Can't check pattern — only one source states it."
+ },
+ "Pattern | amazon.in | d": {
+  "tier": "consistent",
+  "risk": "low",
+  "headline": "✓ Pattern: consistent across Product details: Pattern and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Pattern | amazon.com | a": {
+  "tier": "consistent",
+  "risk": "low",
+  "headline": "✓ Pattern: consistent across Product details: Pattern and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Pattern | amazon.com | b": {
+  "tier": "inconsistent",
+  "risk": "low",
+  "headline": "Listing says 'Solid' (Product details: Pattern) — but 'Plaid' (Title).",
+  "why": "Buyers may receive a different pattern than they expected.",
+  "caveat": ""
+ },
+ "Pattern | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "low",
+  "text": "Can't check pattern — only one source states it."
+ },
+ "Pattern | amazon.com | d": {
+  "tier": "consistent",
+  "risk": "low",
+  "headline": "✓ Pattern: consistent across Product details: Pattern and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Product class | amazon.in | a": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Product class: consistent across Breadcrumb and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Product class | amazon.in | b": {
+  "tier": "inconsistent",
+  "risk": "high",
+  "headline": "Listing says 'Chairs' (Breadcrumb) — but 'Zentra Dining Table' (Title).",
+  "why": "Buyers may receive a different kind of product.",
+  "caveat": ""
+ },
+ "Product class | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check product class — only one source states it."
+ },
+ "Product class | amazon.in | d": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Product class: consistent across Breadcrumb and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Product class | amazon.com | a": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Product class: consistent across Breadcrumb and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Product class | amazon.com | b": {
+  "tier": "inconsistent",
+  "risk": "high",
+  "headline": "Listing says 'Chairs' (Breadcrumb) — but 'Zentra Dining Table' (Title).",
+  "why": "Buyers may receive a different kind of product.",
+  "caveat": ""
+ },
+ "Product class | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check product class — only one source states it."
+ },
+ "Product class | amazon.com | d": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Product class: consistent across Breadcrumb and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Size chart: sizes | amazon.in | a": {
+  "tier": "consistent",
+  "risk": "medium",
+  "headline": "✓ Size chart sizes: the size options and the size chart list the same sizes.",
+  "why": "",
+  "caveat": ""
+ },
+ "Size chart: sizes | amazon.in | b": {
+  "tier": "note",
+  "risk": "medium",
+  "headline": "Size options offer '2XL' — but the size chart does not list it.",
+  "why": "Buyers may pick a size the chart does not describe.",
+  "caveat": ""
+ },
+ "Size chart: sizes | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "medium",
+  "text": "Can't check size chart sizes — size chart is an image; not read."
+ },
+ "Size chart: sizes | amazon.in | d": {
+  "tier": "consistent",
+  "risk": "medium",
+  "headline": "✓ Size chart sizes: the size options and the size chart list the same sizes.",
+  "why": "",
+  "caveat": ""
+ },
+ "Size chart: sizes | amazon.com | a": {
+  "tier": "consistent",
+  "risk": "medium",
+  "headline": "✓ Size chart sizes: the size options and the size chart list the same sizes.",
+  "why": "",
+  "caveat": ""
+ },
+ "Size chart: sizes | amazon.com | b": {
+  "tier": "note",
+  "risk": "medium",
+  "headline": "Size options offer '2XL' — but the size chart does not list it.",
+  "why": "Buyers may pick a size the chart does not describe.",
+  "caveat": ""
+ },
+ "Size chart: sizes | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "medium",
+  "text": "Can't check size chart sizes — size chart is an image; not read."
+ },
+ "Size chart: sizes | amazon.com | d": {
+  "tier": "consistent",
+  "risk": "medium",
+  "headline": "✓ Size chart sizes: the size options and the size chart list the same sizes.",
+  "why": "",
+  "caveat": ""
+ },
+ "Size chart: system | amazon.in | a": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Size chart system: consistent across Size chart and Selected size.",
+  "why": "",
+  "caveat": ""
+ },
+ "Size chart: system | amazon.in | b": {
+  "tier": "inconsistent",
+  "risk": "high",
+  "headline": "Listing says 'EU 42' (Selected size) — but the size chart is in US sizes, with no conversion.",
+  "why": "Buyers may read the chart in the wrong size system and pick the wrong size.",
+  "caveat": ""
+ },
+ "Size chart: system | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check size chart system — only one source states it."
+ },
+ "Size chart: system | amazon.in | d": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Size chart system: consistent across Size chart and Selected size.",
+  "why": "",
+  "caveat": ""
+ },
+ "Size chart: system | amazon.com | a": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Size chart system: consistent across Size chart and Selected size.",
+  "why": "",
+  "caveat": ""
+ },
+ "Size chart: system | amazon.com | b": {
+  "tier": "inconsistent",
+  "risk": "high",
+  "headline": "Listing says 'EU 42' (Selected size) — but the size chart is in US sizes, with no conversion.",
+  "why": "Buyers may read the chart in the wrong size system and pick the wrong size.",
+  "caveat": ""
+ },
+ "Size chart: system | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check size chart system — only one source states it."
+ },
+ "Size chart: system | amazon.com | d": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Size chart system: consistent across Size chart and Selected size.",
+  "why": "",
+  "caveat": ""
+ },
+ "Size chart: size type | amazon.in | a": {
+  "tier": "consistent",
+  "risk": "medium",
+  "headline": "✓ Size chart size type: consistent across Size chart and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Size chart: size type | amazon.in | b": {
+  "tier": "note",
+  "risk": "medium",
+  "headline": "Listing says 'Petite' (Title) — but the size chart is labelled Regular.",
+  "why": "Buyers may measure against the wrong size range.",
+  "caveat": ""
+ },
+ "Size chart: size type | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "medium",
+  "text": "Can't check size chart size type — only one source states it."
+ },
+ "Size chart: size type | amazon.in | d": {
+  "tier": "consistent",
+  "risk": "medium",
+  "headline": "✓ Size chart size type: consistent across Size chart and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Size chart: size type | amazon.com | a": {
+  "tier": "consistent",
+  "risk": "medium",
+  "headline": "✓ Size chart size type: consistent across Size chart and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Size chart: size type | amazon.com | b": {
+  "tier": "note",
+  "risk": "medium",
+  "headline": "Listing says 'Petite' (Title) — but the size chart is labelled Regular.",
+  "why": "Buyers may measure against the wrong size range.",
+  "caveat": ""
+ },
+ "Size chart: size type | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "medium",
+  "text": "Can't check size chart size type — only one source states it."
+ },
+ "Size chart: size type | amazon.com | d": {
+  "tier": "consistent",
+  "risk": "medium",
+  "headline": "✓ Size chart size type: consistent across Size chart and Title.",
+  "why": "",
+  "caveat": ""
+ },
+ "Size chart: units | amazon.in | a": {
+  "tier": "consistent",
+  "risk": "low",
+  "headline": "✓ Size chart units: consistent across Size chart and Bullets.",
+  "why": "",
+  "caveat": ""
+ },
+ "Size chart: units | amazon.in | b": {
+  "tier": "note",
+  "risk": "low",
+  "headline": "Listing says 'Chest 100 cm' (Bullets) — but the size chart is in inches only, with no conversion.",
+  "why": "Buyers may compare measurements in different units.",
+  "caveat": ""
+ },
+ "Size chart: units | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "low",
+  "text": "Can't check size chart units — only one source states it."
+ },
+ "Size chart: units | amazon.in | d": {
+  "tier": "consistent",
+  "risk": "low",
+  "headline": "✓ Size chart units: consistent across Size chart and Bullets.",
+  "why": "",
+  "caveat": ""
+ },
+ "Size chart: units | amazon.com | a": {
+  "tier": "consistent",
+  "risk": "low",
+  "headline": "✓ Size chart units: consistent across Size chart and Bullets.",
+  "why": "",
+  "caveat": ""
+ },
+ "Size chart: units | amazon.com | b": {
+  "tier": "note",
+  "risk": "low",
+  "headline": "Listing says 'Chest 100 cm' (Bullets) — but the size chart is in inches only, with no conversion.",
+  "why": "Buyers may compare measurements in different units.",
+  "caveat": ""
+ },
+ "Size chart: units | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "low",
+  "text": "Can't check size chart units — only one source states it."
+ },
+ "Size chart: units | amazon.com | d": {
+  "tier": "consistent",
+  "risk": "low",
+  "headline": "✓ Size chart units: consistent across Size chart and Bullets.",
+  "why": "",
+  "caveat": ""
+ },
+ "Customer fit feedback | amazon.in | a": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Customer fit feedback: listing advises sizing up ('Runs small', Bullets), matching customer feedback that it runs small (62%).",
+  "why": "",
+  "caveat": ""
+ },
+ "Customer fit feedback | amazon.in | b": {
+  "tier": "note",
+  "risk": "high",
+  "headline": "Customers say it runs small (62%) — but the listing gives no sizing advice.",
+  "why": "Buyers may pick the wrong size.",
+  "caveat": "From customer reviews, not the listing."
+ },
+ "Customer fit feedback | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check customer fit feedback — customers disagree on the fit."
+ },
+ "Customer fit feedback | amazon.in | d": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Customer fit feedback: customers say it fits true to size, and the listing gives no different sizing advice.",
+  "why": "",
+  "caveat": ""
+ },
+ "Customer fit feedback | amazon.com | a": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Customer fit feedback: listing advises sizing up ('Runs small', Bullets), matching customer feedback that it runs small (62%).",
+  "why": "",
+  "caveat": ""
+ },
+ "Customer fit feedback | amazon.com | b": {
+  "tier": "note",
+  "risk": "high",
+  "headline": "Customers say it runs small (62%) — but the listing gives no sizing advice.",
+  "why": "Buyers may pick the wrong size.",
+  "caveat": "From customer reviews, not the listing."
+ },
+ "Customer fit feedback | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check customer fit feedback — customers disagree on the fit."
+ },
+ "Customer fit feedback | amazon.com | d": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Customer fit feedback: customers say it fits true to size, and the listing gives no different sizing advice.",
+  "why": "",
+  "caveat": ""
+ }
+}
