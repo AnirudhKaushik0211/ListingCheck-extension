@@ -25,7 +25,7 @@
 </div>
 <figure class="shot">
 <img src="docs/screenshots/fit-inconsistency.png" width="760" height="520" alt="ListingCheck panel on a synthetic product page: High return risk, the product details say Regular fit but the bullets say Slim fit">
-<figcaption>Chrome and Edge, amazon.in and amazon.com. The screenshot uses an invented product.</figcaption>
+<figcaption>Chrome and Edge, amazon.in and amazon.com. Latest: 0.3.2. The screenshot uses an invented product.</figcaption>
 </figure>
 </section>
 <h2>Who it helps</h2>
@@ -51,6 +51,22 @@
 </tbody>
 </table>
 <p class="note">Also care, compatibility, electrical, warranty and product class. <a href="https://github.com/AnirudhKaushik0211/ListingCheck-extension/blob/main/docs/CHECKS.md">See all checks</a></p>
+<h2 id="latest">New in 0.3.2</h2>
+<ul class="plain">
+<li>Colour words in brand names are ignored.</li>
+<li>Range mentions such as &quot;short or long sleeve&quot; are read as one phrase, not a conflict.</li>
+<li>A+ content and the description are treated as low-trust.</li>
+<li>Colour and size are checked against the item&#39;s own title, details and bullets, not the parent title.</li>
+<li>Size chart: offered sizes are matched against the chart (forward only), exactly, per sizing system.</li>
+<li>Selected size vs item title conflict: High return risk.</li>
+<li>W x L sizes (e.g. 38W x 34L) are matched per axis.</li>
+</ul>
+<h2>Version history</h2>
+<ul class="plain">
+<li><strong>0.3.2:</strong> fewer false alarms from brand names, range mentions and parent titles; exact size-chart matching.</li>
+<li><strong>0.3.1:</strong> popup links to the website and GitHub.</li>
+<li><strong>0.3.0:</strong> automatic size-chart reading and customer fit feedback.</li>
+</ul>
 <h2>How it works</h2>
 <ol class="plain">
 <li><strong>Reads the page.</strong> Selected variant, title, bullets, product-details tables, description, A+ text and breadcrumb. Of the reviews it reads only Amazon&#39;s own fit summary.</li>
