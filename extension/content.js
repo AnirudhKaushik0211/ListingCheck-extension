@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const BUILD_INFO = Object.freeze({"version":"0.3.0"});
+const BUILD_INFO = Object.freeze({"version":"0.3.2"});
 // ---- text ----
 // Text helpers. Pure functions; page text is untrusted and only ever handled as strings.
 
@@ -113,6 +113,61 @@ function imageIdOf(u) {
   return (String(u).split('/').pop() || '').split('.')[0];
 }
 
+// ---- units ----
+// Whole-unit parsing (0.3.2). Before a check accepts a match it asks whether the matched text is a fragment of a larger unit; if it is,
+// the fragment is not a claim. Rule-based and local: there is no language model in ListingCheck.
+// Units: waist x inseam sizes, size + system, ranges, numbers with units, modifier compounds (non-stretch, sugar-free, leather-look),
+// possessives (women's), model numbers and SKUs, and brand or line names that contain attribute words.
+const BRAND_GUARD = ['Gold Label', 'Red Tape', 'Blue Star', 'Black Diamond', 'Green Tea', 'Silver Jeans', 'White Stag'];
+const unitEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const UNIT_RULES = [
+  ['wxl', /(?<![\w.])\d{2}\s*w?\s*[x\u00d7]\s*\d{2}\s*l?(?![a-z\d])/gi],
+  ['size-system', /(?<![a-z\d])(?:uk|us|eu|eur)\s?\d{1,2}(?:\.\d)?(?![\d])|(?<![\d.])\d{1,2}(?:\.\d)?\s?(?:uk|us|eu)(?![a-z])/gi],
+  ['range', /(?<![\w.])(?:\d+(?:\.\d+)?\s*[-\u2013]\s*\d+(?:\.\d+)?|(?:xxs|xs|s|m|l|xl|xxl|[2-5]xl)\s*[-\u2013]\s*(?:xs|s|m|l|xl|xxl|[2-6]xl))(?![\w/])/gi],
+  ['number-unit', /(?<![\w.])\d+(?:[.,]\d+)?\s?(?:%|g|kg|mg|ml|cm|mm|in|inch(?:es)?|ft|oz|lbs?|count|ct|pcs|mah)(?![a-z])/gi],
+  ['compound', /(?<![a-z-])(?:(?:non|no|anti)-[a-z]+|[a-z]+-(?:free|less|like|look|style|inspired|effect))(?![a-z-])/gi],
+  ['possessive', /(?<![a-z'])[a-z]+'s(?![a-z])/gi],
+  ['sku', /(?<![a-z\d-])(?=[a-z\d-]*\d)(?=[a-z\d-]*[a-z])[a-z\d]+(?:-[a-z\d]+)+(?![a-z\d-])|(?<![a-z\d])[a-z]{1,4}\d{3,}[a-z\d]*(?![a-z\d])/gi],
+  ['brand', new RegExp('(?<![a-z])(?:' + BRAND_GUARD.map((g) => unitEsc(g).replace(/\\? /g, '\\s+')).join('|') + ')(?![a-z])', 'gi')]
+];
+// The same clause is asked about many matches; the last few results are kept.
+const UNIT_CACHE = new Map();
+const UNIT_CACHE_MAX = 64;
+/** All units in a text: [{ kind, start, end, text }]. */
+function unitsIn(text) {
+  const t = String(text || '');
+  const hit = UNIT_CACHE.get(t);
+  if (hit) return hit;
+  const out = unitsScan(t);
+  if (UNIT_CACHE.size >= UNIT_CACHE_MAX) UNIT_CACHE.delete(UNIT_CACHE.keys().next().value);
+  UNIT_CACHE.set(t, out);
+  return out;
+}
+function unitsScan(t) {
+  const out = [];
+  for (const [kind, rx] of UNIT_RULES) {
+    rx.lastIndex = 0;
+    for (const m of t.matchAll(rx)) if (m[0].trim()) out.push({ kind, start: m.index, end: m.index + m[0].length, text: m[0] });
+  }
+  return out;
+}
+/** The unit that strictly contains the span [start, end) of text, or null. kinds limits the unit kinds considered. */
+function fragmentOf(text, start, end, kinds = null) {
+  for (const u of unitsIn(text)) {
+    if (kinds && !kinds.includes(u.kind)) continue;
+    if (u.start <= start && end <= u.end && (u.start < start || end < u.end)) return u;
+  }
+  return null;
+}
+/** The span widened to the end of a unit it runs into, so the phrase shown is the whole unit ("women's workwear", not "women's w"). */
+function wholeSpan(text, start, end) {
+  let e = end;
+  for (const u of unitsIn(text)) if (u.start < e && u.end > e && u.start >= start) e = u.end;
+  const t = String(text || '');
+  while (e < t.length && /[a-z0-9]/i.test(t[e]) && e > 0 && /[a-z0-9]/i.test(t[e - 1])) e++;
+  return [start, e];
+}
+
 // ---- clauses ----
 // Clause filters: negation, comparison, disclaimer, question. Adapted from ClaimCheck 0.3.2 (clause logic only).
 // Free text is split into clauses; extractors call usable(clause) first, then blockedBefore(text before a match).
@@ -143,10 +198,13 @@ function hits(clause, rx, opts = {}) {
   const out = [];
   for (const m of String(clause).matchAll(g)) {
     if (m[0].length === 0) continue;
+    // Whole-unit parsing (0.3.2): a match inside a larger unit ('29' in '29W x 30L', 'stretch' in 'non-stretch') is not a claim.
+    if (fragmentOf(clause, m.index, m.index + m[0].length)) continue;
     const before = clause.slice(0, m.index);
     if (!opts.ownNegator && blockedBefore(before, opts.prefixNeg)) continue;
     if (opts.ownNegator && (COMPARISON_RE.test(before) || (opts.prefixNeg && PREFIX_NEGATION_RE.test(before)))) continue;
-    out.push({ m, raw: m[0].slice(0, 60), index: m.index, before });
+    const [s, e] = wholeSpan(clause, m.index, m.index + m[0].length);
+    out.push({ m, raw: clause.slice(s, e).slice(0, 60), index: m.index, before });
   }
   return out;
 }
@@ -254,7 +312,7 @@ const NAME_MAP = {
   orange: 'orange', rust: 'orange', coral: 'orange', peach: 'orange', terracotta: 'orange',
   yellow: 'yellow', mustard: 'yellow', gold: 'yellow', golden: 'yellow', lemon: 'yellow',
   green: 'green', olive: 'green', emerald: 'green', lime: 'green', sage: 'green', mint: 'green', forest: 'green', 'bottle green': 'green', mehendi: 'green',
-  blue: 'blue', navy: 'blue', 'navy blue': 'blue', teal: 'blue', turquoise: 'blue', cyan: 'blue', aqua: 'blue', cobalt: 'blue', denim: 'blue', indigo: 'blue', azure: 'blue', 'sky blue': 'blue', 'royal blue': 'blue',
+  blue: 'blue', rinse: 'blue', stonewash: 'blue', 'stone wash': 'blue', 'dark wash': 'blue', 'medium wash': 'blue', 'light wash': 'blue', navy: 'blue', 'navy blue': 'blue', teal: 'blue', turquoise: 'blue', cyan: 'blue', aqua: 'blue', cobalt: 'blue', denim: 'blue', indigo: 'blue', azure: 'blue', 'sky blue': 'blue', 'royal blue': 'blue',
   purple: 'purple', violet: 'purple', lavender: 'purple', plum: 'purple', lilac: 'purple', mauve: 'purple',
   pink: 'pink', rose: 'pink', 'rose gold': 'pink', magenta: 'pink', fuchsia: 'pink', blush: 'pink'
 };
@@ -277,12 +335,15 @@ function colourMentions(text, structured = false) {
     const next = after ? after[1].toLowerCase() : '';
     const prev = /([a-z-]+)\s*$/i.exec(src.slice(0, m.index));
     const prevWord = prev ? prev[1].toLowerCase() : '';
+    // A colour word inside a model number, a waist x inseam size or a brand or line name is not a colour (0.3.2).
+    if (fragmentOf(src, m.index, m.index + m[0].length, ['sku', 'wxl', 'brand'])) continue;
     if (MULTI_SET.has(key)) { out.push({ family: 'multi', raw: m[0], index: m.index }); continue; }
     if (!structured) {
       if (STRUCTURED_ONLY.has(key)) continue;
       if (NOT_COLOUR_NEXT.has(next)) continue;
       if (WOOD_NAMES.has(key) && next === 'wood') continue;
       if (key === 'cream' && prevWord === 'ice') continue;
+      if (key === 'rinse' && (prevWord === 'no' || next === 'free' || next === 'off')) continue;
       if (key === 'rose' && next === 'gold') continue;
       if (key === 'gold' && prevWord === 'rose') continue;
     } else if (key === 'gold' && prevWord === 'rose') continue;
@@ -508,19 +569,72 @@ const FIBRE_NAMES = FIBRES;
 // ---- risk ----
 // The only place that assigns Return risk. docs/CHECKS.md carries the same table; a test compares the two.
 const RISK = {
-  'fit-class': 'high', 'size-type': 'high', 'size-system': 'high', 'size-advice': 'high', 'size-chart': 'high', 'chart-coverage': 'medium', 'chart-system': 'high', 'chart-special': 'medium', 'chart-units': 'low', 'fit-feedback': 'high', 'gender-age': 'high',
+  'fit-class': 'high', 'size-type': 'high', 'size-system': 'high', 'size-title': 'high', 'size-advice': 'high', 'size-chart': 'high', 'chart-coverage': 'medium', 'chart-system': 'high', 'chart-special': 'medium', 'chart-units': 'low', 'fit-feedback': 'high', 'gender-age': 'high',
   dimensions: 'high', 'product-class': 'high', electrical: 'high',
   colour: 'medium', material: 'medium', pack: 'medium', compat: 'medium',
   care: 'low', warranty: 'low', pattern: 'low', sleeve: 'low', closure: 'low', assembly: 'low'
 };
 const ATTR_TITLE = {
-  'fit-class': 'Fit', 'size-type': 'Size type', 'size-system': 'Size system', 'size-advice': 'Size advice', 'size-chart': 'Size chart', 'chart-coverage': 'Size chart sizes', 'chart-system': 'Size chart system', 'chart-special': 'Size chart size type', 'chart-units': 'Size chart units', 'fit-feedback': 'Customer fit feedback', 'gender-age': 'Gender / age group',
+  'fit-class': 'Fit', 'size-type': 'Size type', 'size-system': 'Size system', 'size-title': 'Selected size and item title', 'size-advice': 'Size advice', 'size-chart': 'Size chart', 'chart-coverage': 'Size chart sizes', 'chart-system': 'Size chart system', 'chart-special': 'Size chart size type', 'chart-units': 'Size chart units', 'fit-feedback': 'Customer fit feedback', 'gender-age': 'Gender / age group',
   dimensions: 'Dimensions and seating', 'product-class': 'Product class', electrical: 'Electrical specs',
   colour: 'Colour', material: 'Material', pack: 'Pack size', compat: 'Compatibility',
   care: 'Care instructions', warranty: 'Warranty', pattern: 'Pattern', sleeve: 'Sleeve', closure: 'Closure', assembly: 'Assembly'
 };
 const RISK_RANK = { high: 0, medium: 1, low: 2 };
 const RISK_LABEL = { high: 'High', medium: 'Medium', low: 'Low' };
+
+// ---- title-zones ----
+// Splits an Amazon title into zones. Apparel titles follow Brand + Department + Style name + Colour + Size + Special size type,
+// so a colour word before the department belongs to the brand or line name and is never read as the product colour.
+const tzNorm = (s) => String(s || '').normalize('NFKC').replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
+const tzEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const DEPT_RX = /(?<![a-z])(?:(?:big|little)\s+kids?'?|men'?s|women'?s|boys?'?s?|girls?'?s?|unisex|kids?'?|toddlers?'?|baby|babies|juniors?'?|maternity|men|women)(?![a-z])/i;
+const SIZE_TOKEN_RX = /(?<![a-z0-9])(?:\d{2}\s?w\b|\d{2}\s?x\s?\d{2}\b|size\s+[a-z0-9]+|(?:x{1,3}-?\s?)?(?:small|medium|large)\b|x{1,3}[sl]\b|\d+(?:\.\d+)?\s?(?:uk|us|eu)\b|(?:uk|us|eu)\s?\d)/i;
+// Brand or line names that contain a colour word (src/units.mjs). A safety net on top of the zone rules.
+const GUARD_RX = new RegExp('(?<![a-z])(?:' + BRAND_GUARD.map((g) => tzEsc(g).replace(/\\? /g, '\\s+')).join('|') + ')(?![a-z])', 'gi');
+const DEPT_FRACTION = 0.6;
+const LATE_FRACTION = 0.5;
+
+function brandMatchLength(title, brand) {
+  const tokens = String(brand || '').normalize('NFKC').toLowerCase().match(/[a-z0-9]+/g);
+  if (!tokens || !tokens.length) return 0;
+  const rx = new RegExp('^[^a-z0-9]*' + tokens.map(tzEsc).join('[^a-z0-9]+') + '(?![a-z0-9])', 'i');
+  const m = rx.exec(title);
+  return m ? m[0].length : 0;
+}
+/** Replaces guard phrases by spaces of the same length, so offsets stay valid. */
+const maskGuard = (text) => String(text || '').replace(GUARD_RX, (m) => ' '.repeat(m.length));
+const tzWordStart = (s, i) => { let k = Math.max(0, Math.min(i, s.length)); while (k > 0 && /\S/.test(s[k - 1])) k--; return k; };
+
+/**
+ * title: the product title. brands: brand names from the byline, Brand row and Manufacturer row (the longest one that starts the title is stripped).
+ * Returns { text, brandZone, end, colour, hasDept, dept }.
+ *   end: the title from the department token (or from the brand end) to the end; size and special size type are read here.
+ *   colour: the only text in which a title colour is read.
+ */
+function titleZones(title, brands = []) {
+  const t = tzNorm(title);
+  let start = 0;
+  for (const b of [].concat(brands || [])) start = Math.max(start, brandMatchLength(t, tzNorm(b)));
+  const rest = t.slice(start);
+  const m = DEPT_RX.exec(rest);
+  const deptAt = m ? start + m.index : -1;
+  if (m && deptAt <= t.length * DEPT_FRACTION) {
+    return { text: t, brandZone: t.slice(0, deptAt), end: t.slice(deptAt), colour: t.slice(deptAt + m[0].length), hasDept: true, dept: m[0] };
+  }
+  let from = Math.max(0, Math.floor(rest.length * LATE_FRACTION));
+  const size = SIZE_TOKEN_RX.exec(rest);
+  if (size) from = Math.min(from, Math.max(0, size.index - 30));
+  return { text: t, brandZone: t.slice(0, start), end: rest, colour: rest.slice(tzWordStart(rest, from)), hasDept: false, dept: '' };
+}
+/** The part of the colour zone that names the colour: the first comma, dash or pipe segment holding a colour word, cut at "for"/"with" and without brackets. */
+function colourSegments(colourZone) {
+  const z = maskGuard(colourZone).replace(/\([^)]*\)/g, ' ');
+  return z.split(/\s*(?:,|;|\||\s[-\u2013\u2014]\s)\s*/).map((s) => {
+    const cut = /\s(?:for|with)\s/i.exec(s);
+    return (cut ? s.slice(0, cut.index) : s).trim();
+  }).filter(Boolean);
+}
 
 // ---- finding ----
 // Sources, readings, findings and the one generic comparison rule (decide). Checks supply readings and a relation; this module decides the tier.
@@ -533,6 +647,8 @@ const CAUTIONS = {
 };
 const SRC = {
   title: { id: 'title', label: 'Title', level: 'product', kind: 'title', weak: false },
+  // The item title of the selected child ASIN, as it reads in the cart (0.3.2).
+  cart: { id: 'cart', label: 'Item title (cart)', level: 'variant', kind: 'title', weak: false },
   bullets: { id: 'bullets', label: 'Bullets', level: 'product', kind: 'bullets', weak: false },
   description: { id: 'description', label: 'Description', level: 'product', kind: 'description', weak: true },
   aplus: { id: 'aplus', label: 'A+ content', level: 'product', kind: 'aplus', weak: true },
@@ -555,11 +671,29 @@ function rd(attr, value, raw, source, q = {}, part = null) {
 const evidenceOf = (r) => ({ sourceLabel: r.source.label, level: r.source.level, kind: r.source.kind, text: String(r.raw).slice(0, 80), value: typeof r.value === 'object' ? String(r.raw) : String(r.value) });
 
 /** Context shared by all checks: sources with their clauses, rows and selectors. */
+// The page title comes from the parent ASIN, so variant attributes in it describe the family and are not compared (0.3.2). Which attributes are variant
+// attributes follows the variation dimensions on the page: colour (color_name), size and size system (size_name), pack (item_package_quantity,
+// number_of_items), special size type (a dimension whose values name Plus, Petite, Tall and similar) and fit where it is a dimension.
+const VARIANT_TYPE_RX = /(?<![a-z])(?:plus|petite|tall|big\s*(?:&|and)\s*tall|maternity|extended)(?![a-z])/i;
+const VARIANT_FIT_RX = /(?<![a-z])(?:slim|skinny|relaxed|loose|oversized|tailored|regular|straight|athletic|bootcut|taper(?:ed)?)(?![a-z])/i;
+function variantAttrsOf(facts) {
+  const v = facts.variants || {};
+  const sel = v.selected || {}; const opts = v.options || {};
+  const dims = new Set([...Object.keys(sel), ...Object.keys(opts)]);
+  const out = new Set();
+  if (dims.has('color_name')) out.add('colour');
+  if (dims.has('size_name')) { out.add('size-system'); out.add('size-title'); }
+  if (dims.has('item_package_quantity') || dims.has('number_of_items')) out.add('pack');
+  for (const d of dims) if ([sel[d], ...(opts[d] || [])].some((t) => VARIANT_TYPE_RX.test(t || ''))) out.add('size-type');
+  // Fit is a variant attribute only where it is a variation dimension (fit_type, or a style dimension whose values name fits).
+  for (const d of dims) if (d !== 'color_name' && d !== 'size_name' && (d === 'fit_type' || [sel[d], ...(opts[d] || [])].some((t) => VARIANT_FIT_RX.test(t || '')))) out.add('fit-class');
+  return out;
+}
 function makeCtx(facts) {
   const free = [];
   const add = (source, text) => {
     const all = clauses(text);
-    free.push({ source, all, ok: all.filter(usable) });
+    free.push({ source, all, ok: all.filter(usable).map(spreadHead) });
   };
   if (facts.titleText) add(SRC.title, facts.titleText);
   if (facts.bullets && facts.bullets.length) add(SRC.bullets, facts.bullets.join('\n'));
@@ -567,23 +701,73 @@ function makeCtx(facts) {
   if (facts.aplus) add(SRC.aplus, facts.aplus);
   const rows = (facts.rows || []).map((r) => ({ label: r.label, key: r.label.toLowerCase(), value: r.value, source: rowSource(r.label) }));
   const sel = (facts.variants && facts.variants.selected) || {};
+  const zones = titleZones(facts.titleText, facts.brands);
+  const titleEndOk = clauses(zones.end).filter(usable).map(spreadHead);
+  const bulletBlocks = (facts.bullets || []).map((b) => String(b).normalize('NFKC').replace(/[\u2018\u2019]/g, "'").toLowerCase());
+  let cart = null;
+  if (facts.childTitle) {
+    const childZones = titleZones(facts.childTitle, facts.brands);
+    cart = { source: SRC.cart, all: clauses(facts.childTitle), ok: clauses(facts.childTitle).filter(usable).map(spreadHead), endOk: clauses(childZones.end).filter(usable).map(spreadHead), zones: childZones };
+  }
+  PAGE = { aplusGuide: FIT_GUIDE_RX.test(facts.aplus || ''), bulletBlocks, variantAttrs: variantAttrsOf(facts) };
   return {
-    facts, free, rows,
+    facts, free, rows, zones, titleEndOk, cart,
     rowsLike: (rx) => rows.filter((r) => rx.test(r.key)),
     selected: (dim) => sel[dim] || '',
     options: (dim) => (facts.variants && facts.variants.options && facts.variants.options[dim]) || [],
     freeSource: (id) => free.find((f) => f.source.id === id) || null
   };
 }
+// Collective mentions (0.3.2): values joined as alternatives in one phrase ("short or long sleeve", "slim or regular fit", "black/navy").
+// A shared head noun is spread over the values first ("short or long sleeve" reads "short sleeve or long sleeve"), so each value is read.
+const COORD = String.raw`(?:\s*[,/&]\s*|\s+(?:and|or)\s+)`;
+const SPREAD_RX = new RegExp(String.raw`(?<![a-z\d/-])([a-z][a-z-]*(?:${COORD}[a-z][a-z-]*)+)\s+(sleeves?|fit|cut|closure|fastening|pattern|print)(?![a-z])`, 'gi');
+const COORD_GAP_RX = new RegExp('^' + COORD + '$', 'i');
+/** Spreads a shared head noun over coordinated values. */
+function spreadHead(clause) {
+  return String(clause).replace(SPREAD_RX, (m, list, head) => list.replace(new RegExp(COORD, 'gi'), (sep) => ' ' + head + sep) + ' ' + head);
+}
+/** Merges readings of one clause joined only by or, /, &, and or commas into one collective reading (r.collective lists the values). */
+function mergeCollective(readings) {
+  const groups = new Map(); const out = [];
+  for (const r of readings) {
+    if (!r.clause || !r.span) { out.push(r); continue; }
+    const k = r.source.id + '|' + (r.part || '') + '|' + r.clause;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(r);
+  }
+  for (const list of groups.values()) {
+    list.sort((x, y) => x.span[0] - y.span[0]);
+    let run = [list[0]];
+    const flush = () => {
+      const keys = [...new Set(run.flatMap((r) => valueKeys(r.value)))];
+      if (run.length > 1 && keys.length > 1) {
+        const c = run[0].clause.slice(run[0].span[0], run[run.length - 1].span[1]);
+        out.push({ ...run[0], raw: c.slice(0, 60), collective: keys, span: [run[0].span[0], run[run.length - 1].span[1]] });
+      } else out.push(...run);
+    };
+    for (const r of list.slice(1)) {
+      const prev = run[run.length - 1];
+      if (r.span[0] < prev.span[1]) { flush(); run = [r]; continue; }
+      const gap = r.clause.slice(prev.span[1], r.span[0]);
+      if (COORD_GAP_RX.test(gap)) run.push(r); else { flush(); run = [r]; }
+    }
+    flush();
+  }
+  return out;
+}
+const collectiveKeys = (r) => (r.collective ? r.collective : null);
 /** Matches of rx in the usable clauses of the free-text sources. make(hit, source, clause) returns a reading, an array, or null. */
 function freeReadings(ctx, rx, make, opts = {}) {
   const out = [];
-  for (const f of ctx.free) {
-    if (opts.only && !opts.only.includes(f.source.id)) continue;
-    for (const clause of f.ok) {
+  // opts.withCart also reads the item title of the selected child ASIN (variant attributes only).
+  const list = opts.withCart && ctx.cart ? [...ctx.free, ctx.cart] : ctx.free;
+  for (const f of list) {
+    if (opts.only && !opts.only.includes(f.source.id) && f.source.id !== 'cart') continue;
+    for (const clause of (opts.titleEnd && f.source.id === 'title' ? ctx.titleEndOk : opts.titleEnd && f.source.id === 'cart' ? ctx.cart.endOk : f.ok)) {
       for (const h of hits(clause, rx, opts)) {
         const r = make(h, f.source, clause);
-        if (Array.isArray(r)) out.push(...r.filter(Boolean)); else if (r) out.push(r);
+        for (const x of [].concat(r || [])) if (x) { x.clause = clause; x.span = [h.index, h.index + h.m[0].length]; out.push(x); }
       }
     }
   }
@@ -596,6 +780,47 @@ function pairScore(p) {
   const weak = (p.a.source.weak ? 1 : 0) + (p.b.source.weak ? 1 : 0);
   return levels + weak;
 }
+// Range mentions and low-trust sources (0.3.2). A bullet, or the description or A+ content as a whole (their module boundaries are not kept),
+// that names 2 or more distinct values of one attribute lists a range or collection: none of its values are used ('range mention, ignored').
+// A+ content that carries a fit guide, comparison or collection module is ignored for conflicts. A single value in the description or A+ content
+// raises an inconsistency only when it is phrased about this product ("this jean", "these pants", "our slim fit jean"); otherwise the pair is a Low note.
+let PAGE = { aplusGuide: false, bulletBlocks: [], variantAttrs: new Set() };
+const FIT_GUIDE_RX = /\b(?:fit\s+guide|find\s+your\s+(?:fit|style)|compare|comparison|collection|our\s+fits)\b/i;
+const ABOUT_PRODUCT_RX = /\b(?:this|these|our)\s+[a-z]/i;
+const BLOCK_SOURCES = new Set(['bullets', 'description', 'aplus']);
+const LOW_TRUST = new Set(['description', 'aplus']);
+const valueKeys = (v) => (Array.isArray(v) ? v.map(String) : [typeof v === 'object' ? JSON.stringify(v) : String(v)]);
+function blockOf(r) {
+  if (r.source.id !== 'bullets') return r.source.id;
+  const raw = String(r.raw).normalize('NFKC').replace(/[\u2018\u2019]/g, "'").toLowerCase();
+  const i = PAGE.bulletBlocks.findIndex((b) => b.includes(raw));
+  return i >= 0 ? 'bullets#' + i : 'bullets?' + raw;
+}
+/** Drops range mentions and A+ guide modules. Exported for tests. */
+function dropRangeMentions(readings) {
+  const blocks = new Map();
+  for (const r of readings) {
+    if (!BLOCK_SOURCES.has(r.source.id) || r.value == null || r.value === '') continue;
+    const k = (r.part || '') + '|' + blockOf(r);
+    if (!blocks.has(k)) blocks.set(k, new Set());
+    if (isComposition(r)) continue;
+    for (const v of r.collective || valueKeys(r.value)) if (v !== 'multi') blocks.get(k).add(v);
+  }
+  return readings.filter((r) => {
+    if (r.source.id === 'aplus' && PAGE.aplusGuide) return false;
+    // The page title comes from the parent ASIN: it is never a source for a variant attribute (0.3.2). The item title of the
+    // selected child ASIN (as in the cart), the details rows and the bullets are.
+    if (r.source.id === 'title' && PAGE.variantAttrs.has(r.attr)) return false;
+    // For the other attributes the page title is the source, and the item title would only repeat it.
+    if (r.source.id === 'cart' && !PAGE.variantAttrs.has(r.attr)) return false;
+    if (!BLOCK_SOURCES.has(r.source.id)) return true;
+    const s = blocks.get((r.part || '') + '|' + blockOf(r));
+    return !(s && s.size >= 2);
+  });
+}
+// A fibre composition ("60% cotton, 40% polyester") is one claim, not a range.
+const isComposition = (r) => r.attr === 'material' && r.value && typeof r.value === 'object' && (r.value.kind === 'pct' || r.value.kind === 'blend');
+const aboutProduct = (r) => ABOUT_PRODUCT_RX.test(String(r.clause || r.raw));
 /**
  * Generic outcome. relate(a, b) returns 'same' | 'compatible' | 'adjacent' | 'conflict' | null (skip).
  * Only readings from different sources are compared. Groups are formed by reading.part.
@@ -603,7 +828,7 @@ function pairScore(p) {
  */
 function decide(readings, relate) {
   const groups = new Map();
-  for (const r of readings) {
+  for (const r of dropRangeMentions(mergeCollective(readings))) {
     if (r.value == null || r.value === '') continue;
     const k = r.part || '';
     if (!groups.has(k)) groups.set(k, []);
@@ -621,8 +846,18 @@ function decide(readings, relate) {
         if (a.source.id === b.source.id) continue;
         let rel = relate(a, b);
         if (!rel) continue;
-        if (rel === 'conflict' && a.source.weak && b.source.weak) rel = 'adjacent';
-        pairs.push({ a, b, rel, weak: a.source.weak || b.source.weak });
+        let lowTrust = false;
+        // A collective mention supports a single value it lists; a value outside the list is a Low note, never an inconsistency.
+        const ca = collectiveKeys(a); const cb = collectiveKeys(b);
+        if (ca || cb) {
+          const A = ca || valueKeys(a.value); const B = cb || valueKeys(b.value);
+          if (A.some((x) => B.includes(x))) rel = 'same'; else { rel = 'adjacent'; lowTrust = true; }
+        }
+        // Gender from the description or A+ content counts only when it is a single statement about this product; otherwise it gives nothing.
+        if (rel === 'conflict' && a.attr === 'gender-age' && [a, b].some((r) => LOW_TRUST.has(r.source.id) && !aboutProduct(r))) continue;
+        if (lowTrust) { /* collective, decided above */ } else if (rel === 'conflict' && a.source.weak && b.source.weak) rel = 'adjacent';
+        else if ((rel === 'conflict' || rel === 'adjacent') && [a, b].some((r) => LOW_TRUST.has(r.source.id) && !aboutProduct(r))) { rel = 'adjacent'; lowTrust = true; }
+        pairs.push({ a, b, rel, weak: a.source.weak || b.source.weak, lowTrust });
         const t = rel === 'conflict' ? 'inconsistent' : rel === 'adjacent' ? 'note' : 'consistent';
         if (TIER_RANK[t] > TIER_RANK[gTier]) gTier = t;
       }
@@ -634,13 +869,15 @@ function decide(readings, relate) {
   top.sort((x, y) => pairScore(x) - pairScore(y));
   const head = top[0] || null;
   const cautions = head && head.weak && tier !== 'consistent' ? ['variant-description'] : [];
-  return { tier, pairs: top, head, cautions, reason };
+  const lowTrust = tier === 'note' && top.length > 0 && top.every((p) => p.lowTrust);
+  return { tier, pairs: top, head, cautions, reason, lowTrust };
 }
 
 /** Builds a finding from a decide() outcome. say(r) can override how a reading is quoted. */
 function toFinding(attr, out, rule, opts = {}) {
   const title = (ATTR_TITLE[attr] || attr).toLowerCase();
   const f = { attr, check: opts.check || attr, tier: out.tier, headline: '', details: [], evidence: [], rule, cautions: out.cautions || [], reason: out.reason || null };
+  if (out.lowTrust) { f.lowTrust = true; if (!f.cautions.includes('variant-description')) f.cautions = [...f.cautions, 'variant-description']; }
   if (out.tier === 'unchecked') { f.headline = ''; return f; }
   const { a, b } = out.head;
   if (out.tier !== 'consistent') f.say = { a: { v: a.raw, src: a.source.label }, b: { v: b.raw, src: b.source.label } };
@@ -683,6 +920,23 @@ const MAX_CRUMBS = 8;
 const MAX_OPTIONS = 40;
 const DESCRIPTION_SELECTORS = ['#productDescription', '#productDescription_feature_div'];
 const APLUS_SELECTORS = ['#aplus', '#aplus_feature_div', '#aplusBatch', '[data-feature-name="aplus"]'];
+// Brand-level A+ modules ("From the brand", brand story, category tiles) describe the brand, not this product, and are not read (0.3.2).
+const APLUS_BRAND_SELECTORS = '#aplusBrandStory_feature_div, [id*="brandStory" i], [class*="brand-story" i], [class*="brandStory" i], [class*="carousel" i]';
+const APLUS_BRAND_HEAD_RX = /^(?:from the brand|brand story|our story|explore more(?: from [^]*)?|shop the collection|shop (?:by|other) categor(?:y|ies)|our categories|more from [^]*|visit the store)$/i;
+const APLUS_MODULE = '.aplus-module, [class*="aplus-module"], [class*="apm-"], [data-module-id], section';
+/** A+ text without the brand-level modules. */
+function aplusText(el) {
+  const c = el.cloneNode(true);
+  for (const x of c.querySelectorAll(APLUS_BRAND_SELECTORS)) x.remove();
+  for (const h of c.querySelectorAll('h1, h2, h3, h4, h5, h6, .a-text-bold, strong')) {
+    if (!h.isConnected) continue;
+    const t = tidy(textOf(h, 200));
+    if (t.length > 60 || !APLUS_BRAND_HEAD_RX.test(t)) continue;
+    const mod = h.closest(APLUS_MODULE);
+    (mod && mod !== c ? mod : h.parentElement && h.parentElement !== c ? h.parentElement : h).remove();
+  }
+  return textOf(c, MAX_SECTION_READ * 2);
+}
 
 function safe(name, fn, fallback) {
   try { return fn(); } catch (e) {
@@ -783,6 +1037,43 @@ function readVariants(doc, market) {
   }
   return { selected, options };
 }
+function readBrands(doc, rows) {
+  const out = [];
+  const by = doc.querySelector('#bylineInfo');
+  if (by) {
+    const t = tidy(textOf(by, 300));
+    const m = /^visit the (.+?) store$/i.exec(t) || /^brand\s*:\s*(.+)$/i.exec(t);
+    if (m) out.push(clip(m[1].trim(), 80));
+  }
+  for (const label of ['brand', 'manufacturer']) {
+    const r = rows.find((x) => x.label.toLowerCase() === label);
+    if (r) out.push(clip(r.value, 80));
+  }
+  return [...new Set(out.filter(Boolean))];
+}
+/**
+ * The item title of the selected child ASIN, as it reads in the cart, without touching the cart: the page's embedded variation data
+ * for this ASIN, an Item name row, or the document title when it differs from the product title. Null when none is present.
+ */
+function readChildTitle(doc, asin, rows, productTitle) {
+  if (asin) {
+    const rx = new RegExp('"' + asin + '"\\s*:\\s*\\{[^{}]{0,2000}?"(?:title|itemTitle|productTitle|itemName)"\\s*:\\s*"([^"\\\\]{5,300})"');
+    for (const s of doc.querySelectorAll('script:not([src])')) {
+      const t = clip(s.textContent || '', MAX_SCRIPT_READ);
+      if (!t.includes(asin)) continue;
+      const m = rx.exec(t);
+      if (m) return clip(tidy(m[1]), MAX_TITLE);
+    }
+  }
+  const row = rows.find((r) => /^item (?:model )?name$/i.test(r.label));
+  if (row) return clip(row.value, MAX_TITLE);
+  // Amazon document titles read "Amazon.com: <title>: <store>", "<title> at Amazon Men's Clothing store" or "<title> | Amazon.com".
+  const dt = tidy(String(doc.title || '').replace(/^amazon\.(?:com|in)\s*:\s*/i, '').replace(/\s+(?:at\s+amazon\b.*|\|\s*amazon\.(?:com|in).*)$/i, '').replace(/\s*:\s+[^:]*$/, ''));
+  // The document title counts only when it names the same product (the first two words agree) and differs from the product title.
+  const firstWords = (s) => s.toLowerCase().split(/\s+/).slice(0, 2).join(' ');
+  if (dt && productTitle && firstWords(dt) === firstWords(productTitle) && dt.toLowerCase() !== productTitle.toLowerCase() && !productTitle.toLowerCase().startsWith(dt.toLowerCase())) return clip(dt, MAX_TITLE);
+  return null;
+}
 function readSizeChart(doc, market) {
   const selectors = '#sizeChartFlyoutTable, #size-chart-table, [id*="size-chart" i] table, .size-chart table';
   let table = doc.querySelector(selectors);
@@ -835,7 +1126,7 @@ function readMainImage(doc) {
 /** Never throws for missing nodes. Returns PageFacts. */
 function readPage(doc, pathname, search, hostname = 'www.amazon.in') {
   const facts = {
-    asin: asinFromUrl(hostname, pathname || '', search || ''), market: marketOf(hostname) || 'in',
+    brands: [], childTitle: null, asin: asinFromUrl(hostname, pathname || '', search || ''), market: marketOf(hostname) || 'in',
     hasTitle: false, titleText: '', bullets: [], rows: [], description: '', aplus: '', breadcrumb: [],
     variants: { selected: {}, options: {} }, sizeChart: null, chartRead: null, fitFeedback: null, category: 'other', mainImage: null, photo: null
   };
@@ -851,13 +1142,15 @@ function readPage(doc, pathname, search, hostname = 'www.amazon.in') {
     facts.bullets = [...items].slice(0, MAX_BULLETS).map((li) => clip(textOf(li, 3000), MAX_BULLET)).filter(Boolean);
   }, null);
   facts.rows = safe('details', () => readDetailRows(doc), []);
+  facts.brands = safe('brand', () => readBrands(doc, facts.rows), []);
+  facts.childTitle = safe('child-title', () => readChildTitle(doc, facts.asin, facts.rows, facts.titleText), null);
   facts.description = safe('description', () => {
     const el = firstElement(doc, DESCRIPTION_SELECTORS);
     return el ? stripLegal(clip(textOf(el, MAX_SECTION_READ * 2), MAX_SECTION_READ)) : '';
   }, '');
   facts.aplus = safe('aplus', () => {
     const el = firstElement(doc, APLUS_SELECTORS);
-    return el ? stripLegal(clip(textOf(el, MAX_SECTION_READ * 2), MAX_SECTION_READ)) : '';
+    return el ? stripLegal(clip(aplusText(el), MAX_SECTION_READ)) : '';
   }, '');
   facts.breadcrumb = safe('breadcrumb', () => readBreadcrumb(doc), []);
   facts.variants = safe('variants', () => readVariants(doc, facts.market), { selected: {}, options: {} });
@@ -921,6 +1214,75 @@ function parseSize(text) {
   if (m) return { system: null, number: parseFloat(m[1]), alpha: null, raw: m[0] };
   return null;
 }
+// Waist x inseam sizes ("29W x 30L", "29 x 30", "29Wx30L") are one composite label and are never split into a bare waist (0.3.2).
+// Label styles that differ only cosmetically: '38W x 34L' = '38 x 34' = '38/34' = 'W38 L34' = 'W38/L34'.
+const COMPOSITE_RX = /^\s*(\d{2})\s*w?\s*[x\u00d7/]\s*(\d{2})\s*l?\s*$/i;
+const COMPOSITE_WL_RX = /^\s*w\s*(\d{2})\s*[x\u00d7/,]?\s*l\s*(\d{2})\s*$/i;
+/** { waist, inseam, key } for a waist x inseam label, or null. */
+function compositeOf(text) {
+  const t = String(text || '');
+  const m = COMPOSITE_RX.exec(t) || COMPOSITE_WL_RX.exec(t);
+  return m ? { waist: Number(m[1]), inseam: Number(m[2]), key: m[1] + 'x' + m[2] } : null;
+}
+const INSEAM_AXIS_RX = /\b(?:inseam|inside\s+leg|leg\s+length)\b/i;
+const WAIST_RANGE = (n) => n >= 22 && n <= 60;
+/**
+ * Offered waist x inseam sizes that the chart does not cover: { layout, missing: [{ label, waist, inseam, why }] }.
+ * Layouts the check understands: 'labels' (most chart labels are W x L labels: matched exactly, cosmetic spelling only),
+ * 'waist' (the labels are waist numbers: the waist must be listed; an inseam axis, when the chart has one, must list the inseam;
+ * a waist-only chart ignores the length) and 'grid' (sizes across the top: waist and inseam must both appear on the chart's axes).
+ * Any other layout is 'unknown' and nothing is reported as missing: a failed parse never flags offered sizes.
+ */
+function compositeMissing(offered, chartLabels, chartText, orientation = 'rows', inseamValues = []) {
+  const labels = (chartLabels || []).filter(Boolean);
+  const comps = labels.map(compositeOf);
+  const nComp = comps.filter(Boolean).length;
+  const waistNums = labels.map((l) => { const p = parseSize(l); return p && p.number != null && !p.system && !p.alpha && /^\s*\d{2}\s*(?:w|")?\s*$/i.test(l) ? p.number : null; });
+  const nWaist = waistNums.filter((n) => n != null && WAIST_RANGE(n)).length;
+  const text = String(chartText || '');
+  const nums = new Set([...(text.match(/(?<![\d.])\d{2}(?![\d.])/g) || []).map(Number), ...inseamValues]);
+  let layout = 'unknown';
+  // W x L labels that all carry one inseam ("24W X 30L" ... "38W X 30L") are waist rows with a nominal length: matched by waist.
+  const compInseams = new Set(comps.filter(Boolean).map((c) => c.inseam));
+  if (labels.length && nComp * 2 > labels.length) layout = compInseams.size > 1 ? 'labels' : 'waist';
+  else if (orientation === 'columns' && labels.length && nWaist * 2 > labels.length) layout = 'grid';
+  else if (labels.length && nWaist * 2 > labels.length && nComp === 0) layout = 'waist';
+  const missing = [];
+  if (layout === 'unknown') return { layout, missing };
+  const chartComp = new Set(comps.filter(Boolean).map((c) => c.key));
+  const waists = new Set([...waistNums.filter((n) => n != null), ...comps.filter(Boolean).map((c) => c.waist)]);
+  // The inseam is checked only when the chart has an inseam axis whose values were read.
+  const inseamAxis = new Set(inseamValues).size >= 2;
+  for (const label of offered) {
+    const c = compositeOf(label);
+    if (!c) continue;
+    const miss = (why) => missing.push({ label, waist: c.waist, inseam: c.inseam, why });
+    // W x L labels: an exact label match covers the size. A waist the chart lists under another length is not flagged, because the
+    // other lengths may sit in a second table or another label style; only a waist missing from every label is reported.
+    if (layout === 'labels') { if (!chartComp.has(c.key) && !waists.has(c.waist)) miss('waist'); continue; }
+    if (!waists.has(c.waist)) miss('waist');
+    else if (layout === 'grid' ? !nums.has(c.inseam) : inseamAxis && !nums.has(c.inseam)) miss('inseam');
+  }
+  return { layout, missing };
+}
+/** "the size chart has no waist 40, 42" for the missing list (W x L labels read "no size 38W x 34L"). */
+function compositeWhy(missing) {
+  const parts = [];
+  const w = [...new Set(missing.filter((m) => m.why === 'waist').map((m) => m.waist))];
+  const i = [...new Set(missing.filter((m) => m.why === 'inseam').map((m) => m.inseam))];
+  const s = missing.filter((m) => m.why === 'size').map((m) => m.waist + 'W x ' + m.inseam + 'L');
+  if (w.length) parts.push('waist ' + w.join(', '));
+  if (i.length) parts.push('inseam ' + i.join(', '));
+  if (s.length) parts.push('size ' + (s.length > 3 ? s.slice(0, 3).join(', ') + ' (+' + (s.length - 3) + ' more)' : s.join(', ')));
+  return parts.join(' and ');
+}
+/** At most 3 quoted labels, then "(+N more)". */
+function quoteFew(labels) {
+  const q = labels.slice(0, 3).map((l) => "'" + l + "'").join(', ');
+  return labels.length > 3 ? q + ' (+' + (labels.length - 3) + ' more)' : q;
+}
+/** True when most offered sizes are waist x inseam labels. */
+const mostlyComposite = (offered) => offered.length > 0 && offered.filter((o) => compositeOf(o)).length * 2 >= offered.length;
 /** Comparable key of a size label ("XXL" and "2XL" are the same key). */
 function sizeKey(text) {
   const s = parseSize(text);
@@ -1027,7 +1389,7 @@ function chartSpecialIn(text) {
   if (/(?<![a-z])(?:regular|standard)(?![a-z])/i.test(t)) out.push('regular');
   return out;
 }
-const chartLooksSize = (t) => Boolean(parseSize(t)) || Boolean(usSizeWord(t));
+const chartLooksSize = (t) => Boolean(parseSize(t)) || Boolean(usSizeWord(t)) || Boolean(compositeOf(t));
 const chartLabel = (t) => usSizeWord(t) || t;
 function chartCaption(table) {
   const own = table.querySelector('caption');
@@ -1057,7 +1419,8 @@ function parseChartTable(table) {
   const across = head.slice(1).filter(chartLooksSize).length;
   const down = body.filter((r) => chartMeasureOf(r[0])).length;
   const transposed = head.length >= 3 && across >= Math.ceil((head.length - 1) * 0.6) && down >= Math.ceil(body.length * 0.6) && !chartLooksSize(body[0][0]);
-  const chart = { caption, labels: [], orientation: transposed ? 'columns' : 'rows', measures: [], units: [], systems: [], special: [], systemColumns: [], rows: transposed ? head.length - 1 : body.length, text: '' };
+  // inseamValues (0.3.2): the inseam or length axis of a jeans chart: the numbers across the top of a waist x inseam grid, or an Inseam column.
+  const chart = { caption, labels: [], orientation: transposed ? 'columns' : 'rows', measures: [], units: [], systems: [], special: [], systemColumns: [], inseamValues: [], rows: transposed ? head.length - 1 : body.length, text: '' };
   const units = new Set();
   const systems = new Set(chartSystemsIn(caption));
   const unitCap = chartUnitOf(caption);
@@ -1086,8 +1449,11 @@ function parseChartTable(table) {
         chart.systemColumns.push({ system: sys[0], values: body.map((r) => chartTidy(r[j] || '')).filter(Boolean) });
       } else if (measure) {
         if (!chart.measures.includes(measure)) chart.measures.push(measure);
+        if (measure === 'inseam') for (const r of body) { const m = /(?<![\d.])(\d{2})(?![\d])/.exec(r[j] || ''); if (m) chart.inseamValues.push(Number(m[1])); }
       }
     }
+    // A waist x inseam grid: the corner cell names waist or inseam and the header row holds the inseam numbers.
+    if (/waist|inseam|length/i.test(head[0] || '')) for (const h of head.slice(1)) { const m = /^\s*(\d{2})\s*(?:l|")?\s*$/i.exec(h); if (m) chart.inseamValues.push(Number(m[1])); }
     if (!units.size) {
       for (const r of body.slice(0, 6)) for (const c of r.slice(1)) { const m = /\d\s*(cm|in)\b/i.exec(c); if (m) units.add(CHART_UNIT_NAMES[m[1].toLowerCase()]); }
     }
@@ -1103,7 +1469,7 @@ function parseChartTable(table) {
   chart.text = clip([caption, ...chart.labels].join(' '), 200);
   // A size chart has at least two recognisable sizes and either measurements, a second system or a header that says size.
   const sizes = chart.labels.filter(chartLooksSize).length;
-  const sizeHead = /size/i.test(head[0] || '') || transposed || chart.systemColumns.length > 0 || chart.measures.length > 0;
+  const sizeHead = /size|waist/i.test(head[0] || '') || transposed || chart.systemColumns.length > 0 || chart.measures.length > 0;
   return sizes >= 2 && sizeHead ? chart : null;
 }
 /** Merges the charts of one page (a size chart popover often holds several tables). */
@@ -1119,6 +1485,7 @@ function mergeCharts(list) {
     systems: uniq(list.flatMap((c) => c.systems)),
     special: uniq(list.flatMap((c) => c.special)),
     systemColumns: list.flatMap((c) => c.systemColumns),
+    inseamValues: uniq(list.flatMap((c) => c.inseamValues || [])),
     rows: list.reduce((n, c) => n + c.rows, 0),
     text: clip(list.map((c) => c.text).join(' | '), 300)
   };
@@ -1513,8 +1880,23 @@ function dimKinds(ctx) {
   return out;
 }
 const FIT_ROW_RX = /^(?:fit(?:\s*type)?|fit\s*style)$/i;
+// A description or A+ text that names two or more fit classes, even as bare words in a fit guide ("Straight", "Slim", "Loose"),
+// lists the range: none of its fit values are used (0.3.2).
+// "Straight" and "classic" name the regular class in a fit list; "true", "standard", "comfort" and "easy" are too common to count here.
+const FIT_RANGE_TERMS = { ...FIT_TERMS, regular: String.raw`regular|classic|straight`, relaxed: String.raw`relaxed|loose|baggy` };
+const FIT_RANGE_WORDS = Object.entries(FIT_RANGE_TERMS).map(([cls, t]) => [cls, new RegExp(String.raw`(?<![a-z])(?:${t})(?![a-z])`, 'gi')]);
+function fitRangeSources(ctx) {
+  const out = new Set();
+  for (const [id, text] of [['description', ctx.facts.description], ['aplus', ctx.facts.aplus]]) {
+    const classes = new Set();
+    for (const [cls, rx] of FIT_RANGE_WORDS) { rx.lastIndex = 0; if (rx.test(text || '')) classes.add(cls); }
+    if (classes.size >= 2) out.add(id);
+  }
+  return out;
+}
 function fitReadings(ctx) {
   const out = [];
+  const ranges = fitRangeSources(ctx);
   const kinds = dimKinds(ctx);
   for (const dim of kinds.fit) {
     const text = ctx.selected(dim);
@@ -1527,8 +1909,8 @@ function fitReadings(ctx) {
   }
   out.push(...freeReadings(ctx, FIT_FREE_RX, (h, source) => {
     const cls = fitClassFree(h.raw);
-    return cls ? rd('fit-class', cls, h.raw, source, { explicit: true }) : null;
-  }, { only: ['title', 'bullets', 'description', 'aplus'] }));
+    return cls && !ranges.has(source.id) ? rd('fit-class', cls, h.raw, source, { explicit: true }) : null;
+  }, { only: ['title', 'bullets', 'description', 'aplus'], withCart: true }));
   for (const row of ctx.rowsLike(/^(?:generic name|item name)$/i)) {
     const m = FIT_FREE_RX.exec(row.value);
     const cls = m && fitClassFree(m[0]);
@@ -1578,7 +1960,7 @@ function sizeTypeReadings(ctx) {
   out.push(...freeReadings(ctx, TYPE_FREE_RX, (h, source) => {
     const c = sizeTypeOf(h.raw, false);
     return c ? rd('size-type', c, h.raw, source, { explicit: true }) : null;
-  }, { only: ['title', 'bullets', 'description', 'aplus'] }));
+  }, { only: ['title', 'bullets', 'description', 'aplus'], titleEnd: true, withCart: true }));
   return out;
 }
 function typeRelation(a, b) {
@@ -1614,7 +1996,7 @@ const CHECK_SIZE_TYPE = {
 
 const SYSTEM_RULE = { id: 'size-system', title: 'Size system', text: 'Reads sizes that name a system (UK, US, EU, India) from the selected size, size rows, title, bullets and description. On Amazon.com a bare number in the selected size or a Size row is read as a US size (US shoe sizes may carry a group word such as Men\'s or Big Kid and a width letter M or W). The same number under two systems is an apparent inconsistency unless the page states a conversion (for example "UK 8 / US 9"). Different numbers that fit the usual adult conversion offsets (US = UK + 1 or 2, EU = UK + 33 or 34, within 1) are compatible; other differing numbers are a note.' };
 const ADVICE_RULE = { id: 'size-advice', title: 'Size advice', text: 'Looks for seller wording that the item runs small or large ("runs small", "size up", "order a size down"). Any such wording is a note because it says the size label does not match the fit. "True to size" against "runs small" from another source is an apparent inconsistency. Conditional advice ("if you are between sizes, size up") and negated wording are ignored.' };
-const CHART_RULE = { id: 'size-chart', title: 'Size chart against size options', text: 'Compares the sizes in a size-chart table on the page with the sizes offered in the size selector (XXL = 2XL). An offered size missing from the chart is an apparent inconsistency. Chart sizes that are not offered are a note (they may be out of stock). Charts that exist only as an image are not read.' };
+const CHART_RULE = { id: 'size-chart', title: 'Size chart against size options', text: 'Compares the sizes in a size-chart table on the page with the sizes offered in the size selector (XXL = 2XL). An offered size missing from the chart is an apparent inconsistency. Chart sizes that are not offered give no finding: the chart lists the full range of the brand. Charts that exist only as an image are not read.' };
 
 const SIZE_ROW_RX = /^(?:size|size system|size standard|size map)$/i;
 const toUk = (system, n, women) => {
@@ -1641,8 +2023,9 @@ function sizeSystemReadings(ctx) {
     if (p && p.system) out.push(rd('size-system', { system: p.system, number: p.number }, row.value, row.source));
     else if (us && p && p.number != null && !p.alpha) out.push(rd('size-system', { system: 'us', number: p.number }, row.value, row.source));
   }
-  for (const f of ctx.free) {
-    for (const clause of f.ok) {
+  for (const f of ctx.cart ? [...ctx.free, ctx.cart] : ctx.free) {
+    // In the title, sizes are read from the end zone only (after the brand and department); the same for the item title (cart).
+    for (const clause of (f.source.id === 'title' ? ctx.titleEndOk : f.source.id === 'cart' ? f.endOk : f.ok)) {
       for (const s of systemSizesIn(clause)) out.push(rd('size-system', { system: s.system, number: s.number }, s.raw, f.source));
     }
   }
@@ -1712,6 +2095,16 @@ const CHECK_SIZE_CHART = {
     if (facts.chartRead && facts.chartRead.status === 'read') return null;
     const chart = facts.sizeChart;
     const offered = ctx.options('size_name');
+    if (chart && mostlyComposite(offered)) {
+      const { layout, missing: miss } = compositeMissing(offered, chart.sizes, chart.text);
+      if (layout === 'unknown') return uncheckedFinding('size-chart', 'chart-layout', CHART_RULE);
+      const ev = [{ sourceLabel: 'Size options', level: 'variant', kind: 'selector', text: offered.join(', ').slice(0, 80), value: offered.join(',') }, { sourceLabel: SRC.sizechart.label, level: 'variant', kind: 'sizechart', text: chart.sizes.join(', ').slice(0, 80), value: chart.sizes.join(',') }];
+      if (miss.length) {
+        const labels = miss.map((m) => m.label); const why = compositeWhy(miss);
+        return directFinding('size-chart', 'inconsistent', `Apparent inconsistency: Size options offer ${labels.join(', ')}, but the size chart has no ${why}.`, ev, CHART_RULE, { details: [`Offered sizes the chart does not cover: ${labels.join(', ')}.`], say: { text: `Size options offer ${quoteFew(labels)} \u2014 but the size chart has no ${why}.` } });
+      }
+      return directFinding('size-chart', 'consistent', 'Consistent: every offered size is in the size chart.', ev, CHART_RULE, { say: { ok: 'every offered size is in the size chart' } });
+    }
     const ck = chart ? [...new Set(chart.sizes.map(sizeKey).filter(Boolean))] : [];
     const ok = [...new Set(offered.filter((o) => !IGNORED_SIZES.test(o.trim())).map(sizeKey).filter(Boolean))];
     if (!chart) return uncheckedFinding('size-chart', 'no-chart', CHART_RULE);
@@ -1721,12 +2114,88 @@ const CHECK_SIZE_CHART = {
     const ck2 = alphaC ? ck : ck.map(stripSys); const ok2 = alphaO ? ok : ok.map(stripSys);
     if (alphaC !== alphaO) return uncheckedFinding('size-chart', 'system-differs', CHART_RULE);
     const missing = ok2.filter((k) => !ck2.includes(k));
-    const extra = ck2.filter((k) => !ok2.includes(k));
     const evOffered = { sourceLabel: 'Size options', level: 'variant', kind: 'selector', text: offered.join(', ').slice(0, 80), value: ok2.join(',') };
     const evChart = { sourceLabel: SRC.sizechart.label, level: 'variant', kind: 'sizechart', text: chart.sizes.join(', ').slice(0, 80), value: ck2.join(',') };
     if (missing.length) return directFinding('size-chart', 'inconsistent', `Apparent inconsistency: Size options offer ${missing.join(', ')}, which the size chart does not list.`, [evOffered, evChart], CHART_RULE, { say: { lead: 'Size options offer', a: { v: missing.join(', ') }, but: `the size chart does not list ${missing.length > 1 ? 'them' : 'it'}` } });
-    if (extra.length >= 2) return directFinding('size-chart', 'note', `Note: the size chart lists ${extra.join(', ')}, which are not offered; some may be out of stock.`, [evOffered, evChart], CHART_RULE, { cautions: ['size-chart-partial'], say: { lead: 'Size chart lists', a: { v: extra.join(', ') }, but: 'the size options do not offer them' } });
-    return directFinding('size-chart', 'consistent', 'Consistent: Size options and Size chart agree on size chart.', [evOffered, evChart], CHART_RULE, { say: { ok: 'the size options and the size chart list the same sizes' } });
+    // The chart is the brand's full size list: chart sizes that are not offered are normal (0.3.2) and give no finding.
+    return directFinding('size-chart', 'consistent', 'Consistent: every offered size is in the size chart.', [evOffered, evChart], CHART_RULE, { say: { ok: 'every offered size is in the size chart' } });
+  }
+};
+
+// ---- checks/size-title ----
+// Selected size against the item's own title (0.3.2). The size in the selector must be the size named by the item title of the selected
+// child ASIN (as it reads in the cart) and by a Size row. The page title comes from the parent ASIN and describes the whole family, so it is not used.
+// Labels are normalised cosmetically only (XL = X-Large, XXL = 2XL, 32W x 30L); sizes are never converted between systems.
+
+const SIZE_TITLE_RULE = { id: 'size-title', title: 'Selected size against the title', text: 'Reads the size in the size selector and compares it with the item title of the selected child ASIN (as it reads in the cart: from the variation data of the page, an Item name row or the per-variant document title) and with a Size row. The page title comes from the parent ASIN and is not used, because it describes the whole family; without an item title or Size row there is no finding. A different size in the same system, or a size in another system, is an apparent inconsistency: sizes are not converted, because buyers cannot see that equivalence. Labels match when they differ only in spelling (XL = X-Large, XXL = 2XL). A title that names a range or several sizes ("Sizes 6-12", "S-XXL", "US 8 or 9") lists the range and gives no finding. A title with no size gives no finding.' };
+const ST_SYS = String.raw`(?:uk|us|eu|eur|ind|india)`;
+const ST_NUM = String.raw`\d{1,2}(?:\.\d)?`;
+const ST_ALPHA = String.raw`(?:[2-5]x[ -]?large|x{1,3}[ -]?(?:small|large)|extra[ -](?:small|large)|small|medium|large|xxs|xs|xxxl|xxl|[2-5]xl|xl)`;
+const ST_WAIST_RX = /(?<![\d])(\d{2})\s?w\s?x\s?(\d{2})\s?l(?![a-z])/gi;
+const ST_TOKEN_RX = new RegExp(String.raw`(?<![a-z\d])(?:${ST_SYS}[ :-]*${ST_NUM}(?![\d])|${ST_NUM}[ ]?${ST_SYS}(?![a-z])|size[ :]+${ST_NUM}(?![\d]))(?![a-z])`, 'gi');
+// A letter size counts only as a whole comma or dash segment ("..., Indigo, Medium" or "Size M"), so "Large Logo Tee" is not a size.
+const ST_ALPHA_SEG_RX = new RegExp(String.raw`^(?:size[ :]+)?(?:${ST_ALPHA}|[sml])(?:\s+(?:regular|tall|petite|plus|short|long|big\s*(?:&|and)\s*tall))?$`, 'i');
+// "Sizes 6-12", "S-XXL", "Small to Large", "US 8 or 9", "8/9": a range of sizes.
+const ST_RANGE_RX = new RegExp(String.raw`\bsizes\b|(?<![a-z\d])(?:${ST_NUM}|${ST_ALPHA}|[sml])\s*(?:-|\u2013|to|or|/|&)\s*(?:${ST_SYS}\s*)?(?:${ST_NUM}|${ST_ALPHA}|[sml])(?![a-z\d])`, 'i');
+const ST_LABEL = { selector: 'Size selector', cart: 'Item title (cart)' };
+const ST_ROW_RX = /^size$/i;
+
+/** One size as a comparable value: { kind: 'waist'|'alpha'|'num', key, system, raw }, or null. */
+function sizeValueOf(text, market) {
+  const raw = String(text || '').trim();
+  const w = /(\d{2})\s?w\s?x\s?(\d{2})\s?l/i.exec(raw);
+  if (w) return { kind: 'waist', key: `${w[1]}Wx${w[2]}L`, system: null, raw };
+  const word = usSizeWord(raw.replace(/^size\s*[:\-]?\s*/i, ''));
+  if (word) return { kind: 'alpha', key: word, system: null, raw };
+  const p = parseSize(raw);
+  if (!p) return null;
+  if (p.alpha) return { kind: 'alpha', key: normAlpha(p.alpha), system: null, raw };
+  const system = p.system ? (p.system === 'ind' ? 'uk' : p.system) : (market === 'com' ? 'us' : null);
+  return { kind: 'num', key: String(p.number), system, raw };
+}
+/** Sizes named in a title zone: { sizes: [value], range: boolean }. */
+function titleSizes(text, market) {
+  const t = String(text || '').normalize('NFKC');
+  const out = [];
+  for (const m of t.matchAll(ST_WAIST_RX)) out.push(sizeValueOf(m[0], market));
+  const rest = t.replace(ST_WAIST_RX, ' ');
+  for (const m of rest.matchAll(ST_TOKEN_RX)) { const v = sizeValueOf(m[0], market); if (v) out.push(v); }
+  for (const seg of rest.split(/\s*(?:,|;|\||\s[-\u2013\u2014]\s)\s*/)) {
+    const s = seg.trim().replace(/\s+(?:regular|tall|petite|plus|short|long|big\s*(?:&|and)\s*tall)$/i, '');
+    if (ST_ALPHA_SEG_RX.test(seg.trim())) { const v = sizeValueOf(s.replace(/^size[ :]+/i, ''), market); if (v) out.push(v); }
+  }
+  const sizes = out.filter(Boolean);
+  const distinct = new Set(sizes.map((s) => s.kind + ':' + (s.system || '') + ':' + s.key));
+  return { sizes, range: ST_RANGE_RX.test(rest) || distinct.size > 1 };
+}
+function relate(sel, t) {
+  if (sel.kind !== t.kind) return 'conflict';
+  if (sel.kind === 'num' && sel.system && t.system && sel.system !== t.system) return 'conflict';
+  return sel.key === t.key ? 'same' : 'conflict';
+}
+const CHECK_SIZE_TITLE = {
+  id: 'size-title', attr: 'size-title', categories: ['apparel', 'footwear'],
+  run(facts, ctx) {
+    const selText = ctx.selected('size_name');
+    const sel = selText ? sizeValueOf(selText, facts.market) : null;
+    if (!sel) return uncheckedFinding('size-title', selText ? 'no-data' : 'one-source', SIZE_TITLE_RULE);
+    const sources = [];
+    if (facts.childTitle) sources.push({ label: ST_LABEL.cart, text: titleZones(facts.childTitle, facts.brands).end });
+    for (const row of ctx.rowsLike(ST_ROW_RX)) sources.push({ label: row.source.label, text: row.value, row: true });
+    const evSel = { sourceLabel: ST_LABEL.selector, level: 'variant', kind: 'selector', text: selText, value: sel.key };
+    let agree = null;
+    for (const s of sources) {
+      const found = s.row ? { sizes: [sizeValueOf(s.text, facts.market)].filter(Boolean), range: ST_RANGE_RX.test(s.text) } : titleSizes(s.text, facts.market);
+      if (!found.sizes.length || found.range) continue;
+      const t = found.sizes[0];
+      const ev = [evSel, { sourceLabel: s.label, level: 'variant', kind: s.row ? 'details' : 'title', text: t.raw, value: t.key }];
+      if (relate(sel, t) === 'conflict') {
+        return directFinding('size-title', 'inconsistent', `Apparent inconsistency: ${ST_LABEL.selector} says '${selText}', ${s.label} says '${t.raw}'.`, ev, SIZE_TITLE_RULE, { say: { a: { v: selText, src: ST_LABEL.selector }, b: { v: t.raw, src: s.label } } });
+      }
+      agree = agree || { s, ev };
+    }
+    if (agree) return directFinding('size-title', 'consistent', `Consistent: ${ST_LABEL.selector} and ${agree.s.label} agree on size.`, agree.ev, SIZE_TITLE_RULE);
+    return uncheckedFinding('size-title', 'one-source', SIZE_TITLE_RULE);
   }
 };
 
@@ -1734,8 +2203,8 @@ const CHECK_SIZE_CHART = {
 // Checks on the size chart read automatically from the page (0.3.0): sizes, size system, special size type and units.
 // facts.chartRead is set by the content script after the panel first renders; until then (and when reading is off or finds nothing) these checks are not checkable.
 
-const CHART_SIZES_RULE = { id: 'chart-coverage', title: 'Size chart sizes against size options', text: 'Compares the size labels of the size chart the extension read from the page with the sizes offered in the size selector (XXL = 2XL; labels such as Large or X-Large read as L and XL; a shoe chart also lists its US, UK or EU size columns). An offered size the chart does not list is a note, and so are two or more chart sizes that are not offered (they may be out of stock). The chart is read only when the page has a size-chart link or table (apparel and footwear). A chart that is only an image is not read. Switch the reading off in the options page.' };
-const CHART_SYSTEM_RULE = { id: 'chart-system', title: 'Size chart system against the listing', text: 'Reads the size system of the chart (US, UK, EU or India) from its title, its header and its labels, and compares it with the size system the listing states in the selected size, size rows, title and bullets (a bare number on Amazon.com is a US size). A chart that names none of the listing\'s systems is an apparent inconsistency unless the chart lists the listing\'s system in another column or the listing states a conversion.' };
+const CHART_SIZES_RULE = { id: 'chart-coverage', title: 'Size chart sizes against size options', text: 'Compares the size labels of the size chart the extension read from the page with the sizes offered in the size selector (XXL = 2XL; labels such as Large or X-Large read as L and XL; a shoe chart also lists its US, UK or EU size columns). An offered size the chart does not list is a note; chart sizes that are not offered give no finding, because the chart lists the full range of the brand and the selector only the sizes of this listing. The chart is read only when the page has a size-chart link or table (apparel and footwear). A chart that is only an image is not read. Switch the reading off in the options page.' };
+const CHART_SYSTEM_RULE = { id: 'chart-system', title: 'Size chart system against the listing', text: 'Reads the size system of the chart (US, UK, EU or India) from its title, its header and its labels, and compares it with the size system the listing states in the selected size, size rows, title and bullets (a bare number on Amazon.com is a US size). A chart that names none of the listing\'s systems is an apparent inconsistency unless the chart lists the listing\'s system in another column. Sizes are not converted between systems, because buyers cannot see that equivalence.' };
 const CHART_SPECIAL_RULE = { id: 'chart-special', title: 'Size chart against the special size type', text: 'When the listing states a special size type (Petite, Plus, Tall, Big and Tall), looks for it in the chart title and labels. A chart labelled Regular or another special type is a note. A chart that names no size type cannot be compared.' };
 const CHART_UNITS_RULE = { id: 'chart-units', title: 'Size chart units against the listing', text: 'Reads the units of the chart (cm or inches) from its headers and the units of the measurements the listing states (chest, waist, hip, length, inseam, foot). A chart that gives only inches while the listing states only centimetres, or the reverse, is a note: the two are not converted for the reader. A chart that gives both is consistent.' };
 const CH_ALPHA = /^(?:XXS|XS|S|M|L|XL|[2-5]XL)$/;
@@ -1764,6 +2233,17 @@ const CHECK_CHART_COVERAGE = {
       return uncheckedFinding('chart-coverage', noChartReason(facts), CHART_SIZES_RULE);
     }
     const offered = ctx.options('size_name');
+    if (mostlyComposite(offered)) {
+      const { layout, missing: miss } = compositeMissing(offered, chart.labels, chart.text, chart.orientation, chart.inseamValues || []);
+      // A chart layout the check does not understand gives no finding (0.3.2): a failed parse never flags offered sizes.
+      if (layout === 'unknown') return uncheckedFinding('chart-coverage', 'chart-layout', CHART_SIZES_RULE);
+      const ev = [{ sourceLabel: 'Size options', level: 'variant', kind: 'selector', text: offered.join(', ').slice(0, 80), value: offered.join(',') }, chartEvidence(chart, chart.labels.join(','))];
+      if (miss.length) {
+        const labels = miss.map((m) => m.label); const why = compositeWhy(miss);
+        return directFinding('chart-coverage', 'note', `Note: Size options offer ${labels.join(', ')}, but the size chart has no ${why}.`, ev, CHART_SIZES_RULE, { details: [`Offered sizes the chart does not cover: ${labels.join(', ')}.`], say: { text: `Size options offer ${quoteFew(labels)} \u2014 but the size chart has no ${why}.` } });
+      }
+      return directFinding('chart-coverage', 'consistent', 'Consistent: every offered size is in the size chart.', ev, CHART_SIZES_RULE, { say: { ok: 'every offered size is in the size chart' } });
+    }
     const keys = (list) => [...new Set(list.map(sizeKey).filter(Boolean))];
     const ck = keys(chart.labels);
     const ok = keys(offered.filter((o) => !CH_IGNORED.test(o.trim())));
@@ -1772,18 +2252,29 @@ const CHECK_CHART_COVERAGE = {
     const alphaO = ok.filter((k) => CH_ALPHA.test(k)).length * 2 >= ok.length;
     const pickClass = (ks) => ks.filter((k) => CH_ALPHA.test(k) === alphaO);
     const ckC = pickClass(ck); const okC = pickClass(ok);
-    if (ckC.length < 2 || okC.length < 2) return uncheckedFinding('chart-coverage', 'system-differs', CHART_SIZES_RULE);
+    if (okC.length < 2) return uncheckedFinding('chart-coverage', 'system-differs', CHART_SIZES_RULE);
+    // Sizes are matched as the customer sees them (0.3.2): no conversion between letter and number sizes, or between size systems.
+    // An offered size in a system the chart does not show at all is reported once, by the size chart system check.
+    const sysOf = (k) => { const m = /^(uk|us|eu|ind) /.exec(k); return m ? chCanon(m[1]) : null; };
+    const colSystems = new Set(chart.systemColumns.map((c) => chCanon(c.system)));
+    const labelSystems = new Set(chart.systems.map(chCanon).filter((s) => !colSystems.has(s)));
+    const offeredSys = [...new Set(okC.map(sysOf).filter(Boolean))];
+    if (!alphaO && chart.systems.length && offeredSys.length && !offeredSys.some((s) => chart.systems.map(chCanon).includes(s))) return uncheckedFinding('chart-coverage', 'system-differs', CHART_SIZES_RULE);
     const ck2 = alphaO ? ckC : ckC.map(chStrip);
     const ok2 = alphaO ? okC : okC.map(chStrip);
-    // A shoe chart also lists the sizes of its other columns (US, UK, EU); an offered size found there is covered.
-    const cols = new Set(chart.systemColumns.flatMap((c) => c.values.map((v) => chStrip(sizeKey(v) || ''))).filter(Boolean));
-    const missing = ok2.filter((k) => !ck2.includes(k) && !cols.has(k));
-    const extra = ck2.filter((k) => !ok2.includes(k));
+    const covered = (k, i) => {
+      if (alphaO) return ck2.includes(k);
+      const s = sysOf(okC[i]);
+      if (ck2.includes(k) && (!s || !labelSystems.size || labelSystems.has(s))) return true;
+      // A chart column in the same system as the offered size (a UK column next to EU) covers it; other systems do not.
+      return chart.systemColumns.some((c) => (!s || chCanon(c.system) === s) && c.values.some((v) => chStrip(sizeKey(v) || '') === k));
+    };
+    const missing = ok2.filter((k, i) => !covered(k, i));
     const evOffered = { sourceLabel: 'Size options', level: 'variant', kind: 'selector', text: offered.join(', ').slice(0, 80), value: ok2.join(',') };
     const evChart = chartEvidence(chart, ck2.join(','));
     if (missing.length) return directFinding('chart-coverage', 'note', `Note: Size options offer ${missing.join(', ')}, which the size chart does not list.`, [evOffered, evChart], CHART_SIZES_RULE, { say: { lead: 'Size options offer', a: { v: missing.join(', ') }, but: `the size chart does not list ${missing.length > 1 ? 'them' : 'it'}` } });
-    if (extra.length >= 2) return directFinding('chart-coverage', 'note', `Note: the size chart lists ${extra.join(', ')}, which are not offered; some may be out of stock.`, [evOffered, evChart], CHART_SIZES_RULE, { cautions: ['size-chart-partial'], say: { lead: 'Size chart lists', a: { v: extra.join(', ') }, but: 'the size options do not offer them' } });
-    return directFinding('chart-coverage', 'consistent', 'Consistent: Size options and Size chart agree on the sizes.', [evOffered, evChart], CHART_SIZES_RULE, { say: { ok: 'the size options and the size chart list the same sizes' } });
+    // Forward matching only (0.3.2): the chart is the brand's full size list, so chart sizes that are not offered give no finding.
+    return directFinding('chart-coverage', 'consistent', 'Consistent: every offered size is in the size chart.', [evOffered, evChart], CHART_SIZES_RULE, { say: { ok: 'every offered size is in the size chart' } });
   }
 };
 const CHECK_CHART_SYSTEM = {
@@ -1799,12 +2290,9 @@ const CHECK_CHART_SYSTEM = {
     const common = [...chartSet].some((s) => listingSet.has(s));
     const names = chart.systems.map((s) => CH_SYSTEM_NAME[s] || s).join(' and ');
     if (common) return directFinding('chart-system', 'consistent', `Consistent: the size chart (${names}) and the listing name the same size system.`, [chartEvidence(chart, names), evidenceFromReading(readings[0])], CHART_SYSTEM_RULE);
-    const conv = conversionPairs(ctx.free.flatMap((f) => f.all));
-    for (const l of listingSet) for (const c of chartSet) {
-      if (conv.has([l, c].sort().join('|'))) return directFinding('chart-system', 'consistent', `Consistent: the listing states a conversion between its size system and the chart's (${names}).`, [chartEvidence(chart, names), evidenceFromReading(readings[0])], CHART_SYSTEM_RULE);
-    }
+    // No conversion between systems (0.3.2): buyers cannot see that UK 8 is EU 42, so a chart without the listing's system is flagged.
     const r = readings[0];
-    return directFinding('chart-system', 'inconsistent', `Apparent inconsistency: the size chart is in ${names} sizes, but ${r.source.label} says '${r.raw}' (${CH_SYSTEM_NAME[r.value.system] || r.value.system}); the listing states no conversion.`, [chartEvidence(chart, names), evidenceFromReading(r)], CHART_SYSTEM_RULE, { say: { a: { v: r.raw, src: r.source.label }, but: `the size chart is in ${names} sizes, with no conversion` } });
+    return directFinding('chart-system', 'inconsistent', `Apparent inconsistency: ${r.source.label} says '${r.raw}', but the size chart lists only ${names} sizes.`, [chartEvidence(chart, names), evidenceFromReading(r)], CHART_SYSTEM_RULE, { say: { a: { v: r.raw, src: r.source.label }, but: `the size chart lists only ${names} sizes` } });
   }
 };
 const CH_TYPE_NAME = { plus: 'Plus', petite: 'Petite', tall: 'Tall', big_tall: 'Big and Tall' };
@@ -1921,7 +2409,8 @@ const GW = String.raw`men|mens|man|male|gents?|gentlemen|women|womens|woman|ladi
 const ANY_RX = new RegExp(String.raw`(?<![a-z'])(?:${GW})(?:'s)?(?![a-z])`, 'gi');
 const GENDER_PHRASE_RX = new RegExp(String.raw`(?<![a-z'])gender[ -]neutral(?![a-z])`, 'gi');
 const FOR_RX = new RegExp(String.raw`(?<![a-z])for\s+(?:all\s+|the\s+)?((?:${GW})(?:'s)?(?:\s*(?:,|and|&)\s*(?:${GW})(?:'s)?)*)(?![a-z])`, 'i');
-const POSS_RX = new RegExp(String.raw`(?<![a-z'])(?:${GW})'s?\s+[a-z]`, 'i');
+// The whole next word is part of the match, so the phrase shown reads "women's workwear", not "women's w".
+const POSS_RX = new RegExp(String.raw`(?<![a-z'])(?:${GW})'s?\s+[a-z][a-z-]*(?![a-z])`, 'i');
 const BOTH_RX = new RegExp(String.raw`(?<![a-z'])(?:${GW})(?:'s)?(?![a-z])`, 'gi');
 const classOfWord = (w) => WORD_CLASS[String(w).toLowerCase().replace(/'s$/, '').replace(/'$/, '')] || null;
 /** The group named by a text, or null. Both men and women, or both boys and girls, merge. */
@@ -1964,7 +2453,7 @@ function genderReadings(ctx) {
       for (const rx of [FOR_RX, POSS_RX]) {
         for (const h of hits(clause, rx)) {
           const g = genderOf(h.m[0]);
-          if (g) out.push(rd('gender-age', g, h.raw, f.source, { explicit: true }));
+          if (g) { const r = rd('gender-age', g, h.raw, f.source, { explicit: true }); r.clause = clause; out.push(r); }
         }
       }
     }
@@ -1993,10 +2482,11 @@ const CHECK_GENDER = {
 const COLOUR_RULE = { id: 'colour', title: 'Colour name and main photo', text: 'Maps colour names to families (navy, blue and cobalt are blue; maroon, wine and burgundy are red). Compares the selected swatch, the Colour row, the title and bullets that say "colour:". Different families are an apparent inconsistency between structured sources and the title; neighbouring families, multi-colour against one colour, and bullet-only mentions are notes. The main photo is analysed on the device: near-white background and skin tones are removed, the rest is clustered, and a note appears only when the stated family and its neighbours are all absent from the top clusters (each above 15%). The photo never produces an inconsistency on its own.' };
 
 const COLOUR_ROW_RX = /^colou?r(?:\s*name)?$/i;
-const TITLE_CUT_RX = /\s(?:for|with)\s|\s[-\u2013\u2014]\s|,|\(/i;
 const COLOUR_CLAUSE_RX = /\b(?:colou?rs?|shades?|hue|dyed)\b/i;
+// Brackets such as '(No Stretch)' qualify a colour name; they are ignored unless nothing else names a colour.
 function familiesOf(text, structured) {
-  const ms = colourMentions(text, structured);
+  let ms = colourMentions(String(text || '').replace(/\([^)]*\)/g, ' '), structured);
+  if (!ms.length) ms = colourMentions(text, structured);
   return { set: [...new Set(ms.map((m) => m.family))], raw: ms.map((m) => m.raw).join('/') };
 }
 function nameReadings(ctx) {
@@ -2007,18 +2497,27 @@ function nameReadings(ctx) {
     const f = familiesOf(row.value, true);
     if (f.set.length) out.push(rd('colour', f.set, row.value, row.source, { structured: true }));
   }
-  const title = ctx.freeSource('title');
-  if (title && title.ok.length) {
-    const t = title.ok[0];
-    const cut = TITLE_CUT_RX.exec(t);
-    const head = cut ? t.slice(0, cut.index) : t;
-    const f = familiesOf(head, false);
-    if (f.set.length) out.push(rd('colour', f.set, f.raw, SRC.title, { structured: false }));
+  // The title colour is read only in the colour zone: after the department and style words, never in the brand or line name.
+  const titleZoneSources = [];
+  if (ctx.facts.titleText && ctx.zones) titleZoneSources.push([ctx.zones, SRC.title]);
+  // The item title of the selected child ASIN (as in the cart) is read the same way; it is the source for the selected colour (0.3.2).
+  if (ctx.cart) titleZoneSources.push([ctx.cart.zones, SRC.cart]);
+  for (const [zones, source] of titleZoneSources) {
+    for (const seg of colourSegments(zones.colour)) {
+      const f = familiesOf(seg, false);
+      if (f.set.length) {
+        const r = rd('colour', f.set, f.raw, source, { structured: false });
+        // 'Black/Navy' in the title is a collective mention: it supports either colour and is not a claim of one.
+        if (f.set.length > 1 && !f.set.includes('multi')) r.collective = f.set;
+        out.push(r); break;
+      }
+    }
   }
   const bullets = ctx.freeSource('bullets');
   if (bullets) {
     for (const clause of bullets.ok) {
-      const strong = /colou?r\s*[:\-]\s*([^,.;|]{1,40})/i.exec(clause);
+      // The value runs to the end of the clause so that 'Colour: red, green or white' is read as one range mention.
+      const strong = /colou?r\s*[:\-]\s*([^.;|]{1,60})/i.exec(clause);
       if (strong) {
         const f = familiesOf(strong[1], false);
         if (f.set.length) { out.push(rd('colour', f.set, strong[1].trim(), SRC.bullets, { structured: false })); continue; }
@@ -2342,9 +2841,9 @@ function packReadings(ctx) {
     if (m) out.push(rd('pack', { count: parseInt(m[1], 10), kind: either ? 'either' : unitCount ? 'unitcount' : pieces ? 'pieces' : 'pack' }, row.value, row.source));
   }
   out.push(...freeReadings(ctx, /[\s\S]+/, (h, source, clause) => {
-    if (source.id !== 'title' && source.id !== 'bullets') return null;
+    if (source.id !== 'title' && source.id !== 'bullets' && source.id !== 'cart') return null;
     return packFromText(clause, ctx, source, pairItem).map((p) => rd('pack', { count: p.count, kind: p.kind, unit: p.unit }, p.raw, source));
-  }, { ownNegator: true }));
+  }, { ownNegator: true, withCart: true }));
   return out;
 }
 function packRelation(a, b) {
@@ -2900,7 +3399,7 @@ const CHECK_WARRANTY = {
 // The ordered list of checks. The index is the tie-break in the display order.
 
 const CHECKS = [
-  CHECK_FIT, CHECK_SIZE_TYPE, CHECK_SIZE_SYSTEM, CHECK_SIZE_ADVICE, CHECK_SIZE_CHART,
+  CHECK_FIT, CHECK_SIZE_TYPE, CHECK_SIZE_SYSTEM, CHECK_SIZE_TITLE, CHECK_SIZE_ADVICE, CHECK_SIZE_CHART,
   CHECK_CHART_COVERAGE, CHECK_CHART_SYSTEM, CHECK_CHART_SPECIAL, CHECK_CHART_UNITS, CHECK_FIT_FEEDBACK, CHECK_GENDER,
   CHECK_DIMENSIONS, CHECK_PRODUCT_CLASS, CHECK_ELECTRICAL,
   CHECK_COLOUR, CHECK_MATERIAL, CHECK_PACK, CHECK_COMPAT,
@@ -2932,7 +3431,8 @@ function evaluate(facts) {
     if (!f) continue;
     f = clampPhoto(f);
     // Product class: sibling classes (a note) are Low risk; only a clear cross-class conflict is High.
-    const risk = check.attr === 'product-class' && f.tier === 'note' ? 'low' : (check.attr === 'fit-feedback' && f.tier === 'note' && f.risk === 'medium' ? 'medium' : RISK[check.attr]);
+    // A description or A+ value that is not phrased about this product can only raise a Low note.
+    const risk = f.lowTrust && f.tier === 'note' ? 'low' : check.attr === 'product-class' && f.tier === 'note' ? 'low' : (check.attr === 'fit-feedback' && f.tier === 'note' && f.risk === 'medium' ? 'medium' : RISK[check.attr]);
     findings.push({ ...f, attr: check.attr, risk });
   }
   return { findings, category };
@@ -2987,10 +3487,11 @@ const MSG_WHY = {
   'fit-class': 'Buyers may pick the wrong fit.',
   'size-type': 'Buyers may pick the wrong size range.',
   'size-system': 'Buyers may pick the wrong size.',
+  'size-title': 'Buyers may receive a different size from the one they selected.',
   'size-advice': 'Buyers may pick the wrong size.',
   'size-chart': 'Buyers may pick a size the chart does not describe.',
   'chart-coverage': 'Buyers may pick a size the chart does not describe.',
-  'chart-system': 'Buyers may read the chart in the wrong size system and pick the wrong size.',
+  'chart-system': 'Buyers can\'t tell which chart row fits them.',
   'chart-special': 'Buyers may measure against the wrong size range.',
   'chart-units': 'Buyers may compare measurements in different units.',
   'fit-feedback': 'Buyers may pick the wrong size.',
@@ -3277,6 +3778,7 @@ const REASON_TEXT = {
   'mixed-feedback': 'customers disagree on the fit',
   'unclear-feedback': 'the customer fit summary gives no size direction',
   'system-differs': 'the size chart and size options use different size scales',
+  'chart-layout': 'size chart layout not understood',
   'read-error': 'could not read this part of the page',
   'not-in-category': 'does not apply to this category'
 };

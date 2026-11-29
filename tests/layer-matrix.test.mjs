@@ -12,7 +12,7 @@ import { renderBadge } from '../src/ui.mjs';
 import { summarize, badgeFor } from '../src/engine.mjs';
 import { RISK, RISK_LABEL, ATTR_TITLE } from '../src/risk.mjs';
 const EXPECTED_RISK = {
-  'fit-class': 'high', 'size-type': 'high', 'size-system': 'high', 'size-advice': 'high', 'size-chart': 'high', 'gender-age': 'high', dimensions: 'high', 'product-class': 'high', electrical: 'high',
+  'fit-class': 'high', 'size-type': 'high', 'size-system': 'high', 'size-title': 'high', 'size-advice': 'high', 'size-chart': 'high', 'gender-age': 'high', dimensions: 'high', 'product-class': 'high', electrical: 'high',
   colour: 'medium', material: 'medium', pack: 'medium', compat: 'medium', care: 'low', warranty: 'low', pattern: 'low', sleeve: 'low', closure: 'low', assembly: 'low'
 };
 const results = [];
@@ -70,9 +70,10 @@ function checkPlacement(sh, L, f, place) {
 for (const L of LAYERS) {
   for (const H of HOSTS) {
     const cells = L.build(H.id);
-    for (const c of CASES) {
+    // Cases past d are layer-specific extensions (0.3.2: title zones for Colour name, range mentions for Fit).
+    for (const c of [...CASES, ...Object.keys(cells).filter((k) => !CASES.includes(k))]) {
       const cell = cells[c];
-      test(`matrix ${L.layer} | ${H.label} | ${c} ${CASE_NAME[c]}`, () => {
+      test(`matrix ${L.layer} | ${H.label} | ${c} ${CASE_NAME[c] || cell.why}`, () => {
         const row = { layer: L.layer, host: H.label, c, tier: cell.tier, why: cell.why, ok: false };
         results.push(row);
         const findings = findingsOf(cell.o, cell.photo, H.host);
@@ -116,8 +117,8 @@ for (const L of LAYERS) {
     }
   }
 }
-test('matrix covers 20 layers on 2 hosts with 4 cases each', () => {
-  assert.equal(LAYERS.length, 20);
+test('matrix covers 21 layers on 2 hosts with 4 cases each', () => {
+  assert.equal(LAYERS.length, 21);
   assert.equal(HOSTS.length, 2);
   assert.deepEqual(CASES, ['a', 'b', 'c', 'd']);
   assert.deepEqual([...new Set(LAYERS.map((l) => l.attr))].sort(), [...new Set(Object.keys(EXPECTED_RISK))].sort());

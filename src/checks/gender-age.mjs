@@ -15,7 +15,8 @@ const GW = String.raw`men|mens|man|male|gents?|gentlemen|women|womens|woman|ladi
 const ANY_RX = new RegExp(String.raw`(?<![a-z'])(?:${GW})(?:'s)?(?![a-z])`, 'gi');
 const GENDER_PHRASE_RX = new RegExp(String.raw`(?<![a-z'])gender[ -]neutral(?![a-z])`, 'gi');
 const FOR_RX = new RegExp(String.raw`(?<![a-z])for\s+(?:all\s+|the\s+)?((?:${GW})(?:'s)?(?:\s*(?:,|and|&)\s*(?:${GW})(?:'s)?)*)(?![a-z])`, 'i');
-const POSS_RX = new RegExp(String.raw`(?<![a-z'])(?:${GW})'s?\s+[a-z]`, 'i');
+// The whole next word is part of the match, so the phrase shown reads "women's workwear", not "women's w".
+const POSS_RX = new RegExp(String.raw`(?<![a-z'])(?:${GW})'s?\s+[a-z][a-z-]*(?![a-z])`, 'i');
 const BOTH_RX = new RegExp(String.raw`(?<![a-z'])(?:${GW})(?:'s)?(?![a-z])`, 'gi');
 const classOfWord = (w) => WORD_CLASS[String(w).toLowerCase().replace(/'s$/, '').replace(/'$/, '')] || null;
 /** The group named by a text, or null. Both men and women, or both boys and girls, merge. */
@@ -58,7 +59,7 @@ function genderReadings(ctx) {
       for (const rx of [FOR_RX, POSS_RX]) {
         for (const h of hits(clause, rx)) {
           const g = genderOf(h.m[0]);
-          if (g) out.push(rd('gender-age', g, h.raw, f.source, { explicit: true }));
+          if (g) { const r = rd('gender-age', g, h.raw, f.source, { explicit: true }); r.clause = clause; out.push(r); }
         }
       }
     }

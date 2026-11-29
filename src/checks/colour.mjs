@@ -3,14 +3,16 @@ import { rd, decide, toFinding, directFinding, variantSource, SRC, clampPhoto, T
 import { blockedBefore } from '../clauses.mjs';
 import { colourMentions, NAME_ADJ, PHOTO_ADJ } from '../colour-families.mjs';
 import { headPhrase } from '../lexicon-class.mjs';
+import { colourSegments } from '../title-zones.mjs';
 
 const COLOUR_RULE = { id: 'colour', title: 'Colour name and main photo', text: 'Maps colour names to families (navy, blue and cobalt are blue; maroon, wine and burgundy are red). Compares the selected swatch, the Colour row, the title and bullets that say "colour:". Different families are an apparent inconsistency between structured sources and the title; neighbouring families, multi-colour against one colour, and bullet-only mentions are notes. The main photo is analysed on the device: near-white background and skin tones are removed, the rest is clustered, and a note appears only when the stated family and its neighbours are all absent from the top clusters (each above 15%). The photo never produces an inconsistency on its own.' };
 
 const COLOUR_ROW_RX = /^colou?r(?:\s*name)?$/i;
-const TITLE_CUT_RX = /\s(?:for|with)\s|\s[-\u2013\u2014]\s|,|\(/i;
 const COLOUR_CLAUSE_RX = /\b(?:colou?rs?|shades?|hue|dyed)\b/i;
+// Brackets such as '(No Stretch)' qualify a colour name; they are ignored unless nothing else names a colour.
 function familiesOf(text, structured) {
-  const ms = colourMentions(text, structured);
+  let ms = colourMentions(String(text || '').replace(/\([^)]*\)/g, ' '), structured);
+  if (!ms.length) ms = colourMentions(text, structured);
   return { set: [...new Set(ms.map((m) => m.family))], raw: ms.map((m) => m.raw).join('/') };
 }
 function nameReadings(ctx) {
@@ -21,18 +23,27 @@ function nameReadings(ctx) {
     const f = familiesOf(row.value, true);
     if (f.set.length) out.push(rd('colour', f.set, row.value, row.source, { structured: true }));
   }
-  const title = ctx.freeSource('title');
-  if (title && title.ok.length) {
-    const t = title.ok[0];
-    const cut = TITLE_CUT_RX.exec(t);
-    const head = cut ? t.slice(0, cut.index) : t;
-    const f = familiesOf(head, false);
-    if (f.set.length) out.push(rd('colour', f.set, f.raw, SRC.title, { structured: false }));
+  // The title colour is read only in the colour zone: after the department and style words, never in the brand or line name.
+  const titleZoneSources = [];
+  if (ctx.facts.titleText && ctx.zones) titleZoneSources.push([ctx.zones, SRC.title]);
+  // The item title of the selected child ASIN (as in the cart) is read the same way; it is the source for the selected colour (0.3.2).
+  if (ctx.cart) titleZoneSources.push([ctx.cart.zones, SRC.cart]);
+  for (const [zones, source] of titleZoneSources) {
+    for (const seg of colourSegments(zones.colour)) {
+      const f = familiesOf(seg, false);
+      if (f.set.length) {
+        const r = rd('colour', f.set, f.raw, source, { structured: false });
+        // 'Black/Navy' in the title is a collective mention: it supports either colour and is not a claim of one.
+        if (f.set.length > 1 && !f.set.includes('multi')) r.collective = f.set;
+        out.push(r); break;
+      }
+    }
   }
   const bullets = ctx.freeSource('bullets');
   if (bullets) {
     for (const clause of bullets.ok) {
-      const strong = /colou?r\s*[:\-]\s*([^,.;|]{1,40})/i.exec(clause);
+      // The value runs to the end of the clause so that 'Colour: red, green or white' is read as one range mention.
+      const strong = /colou?r\s*[:\-]\s*([^.;|]{1,60})/i.exec(clause);
       if (strong) {
         const f = familiesOf(strong[1], false);
         if (f.set.length) { out.push(rd('colour', f.set, strong[1].trim(), SRC.bullets, { structured: false })); continue; }

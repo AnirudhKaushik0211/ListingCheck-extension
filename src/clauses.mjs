@@ -1,5 +1,6 @@
 // Clause filters: negation, comparison, disclaimer, question. Adapted from ClaimCheck 0.3.2 (clause logic only).
 // Free text is split into clauses; extractors call usable(clause) first, then blockedBefore(text before a match).
+import { fragmentOf, wholeSpan } from './units.mjs';
 /** Splits text after . ; ! ? newline | and bullet marks, keeping decimal points. Curly apostrophes become straight ones. */
 export function clauses(text) {
   return String(text || '').normalize('NFKC').replace(/[\u2018\u2019]/g, "'")
@@ -27,10 +28,13 @@ export function hits(clause, rx, opts = {}) {
   const out = [];
   for (const m of String(clause).matchAll(g)) {
     if (m[0].length === 0) continue;
+    // Whole-unit parsing (0.3.2): a match inside a larger unit ('29' in '29W x 30L', 'stretch' in 'non-stretch') is not a claim.
+    if (fragmentOf(clause, m.index, m.index + m[0].length)) continue;
     const before = clause.slice(0, m.index);
     if (!opts.ownNegator && blockedBefore(before, opts.prefixNeg)) continue;
     if (opts.ownNegator && (COMPARISON_RE.test(before) || (opts.prefixNeg && PREFIX_NEGATION_RE.test(before)))) continue;
-    out.push({ m, raw: m[0].slice(0, 60), index: m.index, before });
+    const [s, e] = wholeSpan(clause, m.index, m.index + m[0].length);
+    out.push({ m, raw: clause.slice(s, e).slice(0, 60), index: m.index, before });
   }
   return out;
 }

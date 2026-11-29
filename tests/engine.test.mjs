@@ -54,7 +54,7 @@ test('ordering: risk, then tier, then check order', () => {
 });
 test('every check has a risk and none sets risk itself', () => {
   for (const c of CHECKS) assert.ok(RISK[c.attr], c.attr);
-  assert.equal(new Set(CHECKS.map((c) => c.attr)).size, 24);
+  assert.equal(new Set(CHECKS.map((c) => c.attr)).size, 25);
 });
 test('the risk table matches docs/CHECKS.md', () => {
   const doc = readFileSync(join(ROOT, 'docs/CHECKS.md'), 'utf8');

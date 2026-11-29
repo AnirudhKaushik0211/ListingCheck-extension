@@ -65,9 +65,9 @@ function packReadings(ctx) {
     if (m) out.push(rd('pack', { count: parseInt(m[1], 10), kind: either ? 'either' : unitCount ? 'unitcount' : pieces ? 'pieces' : 'pack' }, row.value, row.source));
   }
   out.push(...freeReadings(ctx, /[\s\S]+/, (h, source, clause) => {
-    if (source.id !== 'title' && source.id !== 'bullets') return null;
+    if (source.id !== 'title' && source.id !== 'bullets' && source.id !== 'cart') return null;
     return packFromText(clause, ctx, source, pairItem).map((p) => rd('pack', { count: p.count, kind: p.kind, unit: p.unit }, p.raw, source));
-  }, { ownNegator: true }));
+  }, { ownNegator: true, withCart: true }));
   return out;
 }
 function packRelation(a, b) {

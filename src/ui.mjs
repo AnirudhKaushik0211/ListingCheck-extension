@@ -42,6 +42,7 @@ const REASON_TEXT = {
   'mixed-feedback': 'customers disagree on the fit',
   'unclear-feedback': 'the customer fit summary gives no size direction',
   'system-differs': 'the size chart and size options use different size scales',
+  'chart-layout': 'size chart layout not understood',
   'read-error': 'could not read this part of the page',
   'not-in-category': 'does not apply to this category'
 };

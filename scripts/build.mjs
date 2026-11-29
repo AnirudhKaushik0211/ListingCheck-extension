@@ -7,12 +7,12 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const oi = process.argv.indexOf('--out');
 const outDir = oi >= 0 ? resolve(process.argv[oi + 1]) : join(root, 'extension');
-const CHECK_MODULES = ['checks/fit', 'checks/size', 'checks/chart', 'checks/customer-fit', 'checks/gender-age', 'checks/colour', 'checks/material', 'checks/pack', 'checks/dimensions', 'checks/product-class', 'checks/apparel-attrs', 'checks/others', 'checks/index'];
+const CHECK_MODULES = ['checks/fit', 'checks/size', 'checks/size-title', 'checks/chart', 'checks/customer-fit', 'checks/gender-age', 'checks/colour', 'checks/material', 'checks/pack', 'checks/dimensions', 'checks/product-class', 'checks/apparel-attrs', 'checks/others', 'checks/index'];
 export const BUNDLES = {
-  'content.js': { modules: ['text', 'urls', 'image-allow', 'clauses', 'numbers', 'category', 'colour-families', 'colour-math', 'lexicon-class', 'lexicon-material', 'risk', 'finding', 'reader', 'size-common', 'chart-read', 'fit-feedback', ...CHECK_MODULES, 'engine', 'message', 'highlight', 'photo-client', 'feedback-schema', 'feedback', 'ui', 'content'], entry: 'main(BUILD_INFO);' },
-  'background.js': { modules: ['urls', 'image-allow', 'colour-families', 'colour-math', 'photo-analyse', 'image-fetch', 'background'], entry: 'initBackground();' },
+  'content.js': { modules: ['text', 'urls', 'image-allow', 'units', 'clauses', 'numbers', 'category', 'colour-families', 'colour-math', 'lexicon-class', 'lexicon-material', 'risk', 'title-zones', 'finding', 'reader', 'size-common', 'chart-read', 'fit-feedback', ...CHECK_MODULES, 'engine', 'message', 'highlight', 'photo-client', 'feedback-schema', 'feedback', 'ui', 'content'], entry: 'main(BUILD_INFO);' },
+  'background.js': { modules: ['urls', 'image-allow', 'units', 'colour-families', 'colour-math', 'photo-analyse', 'image-fetch', 'background'], entry: 'initBackground();' },
   'options.js': { modules: ['text', 'feedback-schema', 'options'], entry: 'initOptions(BUILD_INFO);' },
-  'popup.js': { modules: ['popup'], entry: 'initPopup();' }
+  'popup.js': { modules: ['popup'], entry: 'initPopup(BUILD_INFO);' }
 };
 export const BANNED = ['innerHTML', 'outerHTML', 'insertAdjacent', 'document.write', 'eval(', 'new Function', 'fetch(', 'XMLHttpRequest', 'sendBeacon', 'WebSocket', 'importScripts', 'document.cookie', 'localStorage', 'sessionStorage'];
 // Tokens allowed in named modules only. Network access exists in two modules: image-fetch (service worker, the product image) and chart-read (content script, one same-origin GET of the page's own size-chart URL).

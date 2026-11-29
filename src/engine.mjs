@@ -1,4 +1,4 @@
-﻿// Runs the checks that apply to the page category, assigns Return risk, orders and summarises the findings.
+// Runs the checks that apply to the page category, assigns Return risk, orders and summarises the findings.
 // This is the only place that applies category scoping and the only place that sets risk.
 import { CHECKS } from './checks/index.mjs';
 import { makeCtx, uncheckedFinding, clampPhoto } from './finding.mjs';
@@ -25,7 +25,8 @@ export function evaluate(facts) {
     if (!f) continue;
     f = clampPhoto(f);
     // Product class: sibling classes (a note) are Low risk; only a clear cross-class conflict is High.
-    const risk = check.attr === 'product-class' && f.tier === 'note' ? 'low' : (check.attr === 'fit-feedback' && f.tier === 'note' && f.risk === 'medium' ? 'medium' : RISK[check.attr]);
+    // A description or A+ value that is not phrased about this product can only raise a Low note.
+    const risk = f.lowTrust && f.tier === 'note' ? 'low' : check.attr === 'product-class' && f.tier === 'note' ? 'low' : (check.attr === 'fit-feedback' && f.tier === 'note' && f.risk === 'medium' ? 'medium' : RISK[check.attr]);
     findings.push({ ...f, attr: check.attr, risk });
   }
   return { findings, category };

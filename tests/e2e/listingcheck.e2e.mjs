@@ -66,6 +66,7 @@ for (const channel of CHANNELS) {
         '/dp/B0SYNTH202': fx('com-size-system'),
         '/dp/B0SYNTH203': fx('com-dimensions'),
         '/dp/B0SYNTH204': fx('com-consistent'),
+        '/dp/B0SYNTH001': fx('com-title-zones'),
         '/Zentra-Chair/dp/B0SYNTH205/ref=sr_1_1': fx('com-fit-conflict'),
         '/gp/product/B0SYNTH206': fx('com-fit-conflict'),
         '/gp/aw/d/B0SYNTH207': fx('com-fit-conflict'),
@@ -77,13 +78,16 @@ for (const channel of CHANNELS) {
       };
       await b.ctx.route(/^https:\/\/www\.amazon\.com\//, (r) => {
         const u = new URL(r.request().url());
-        const body = comPages[u.pathname];
+        // Synthetic item titles (cart) are keyed by B0SYNTH001; the served page carries the ASIN of its own URL.
+        const asin = /(B0SYNTH\d{3})/.exec(u.pathname);
+        const body = comPages[u.pathname] && asin ? comPages[u.pathname].split('B0SYNTH001').join(asin[1]) : comPages[u.pathname];
         if (body) r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body });
         else r.fulfill({ status: 404, contentType: 'text/plain', body: 'not a fixture' });
       });
       await b.ctx.route(/^https:\/\/www\.amazon\.in\//, (r) => {
         const u = new URL(r.request().url());
-        const body = pages[u.pathname];
+        const asin = /(B0SYNTH\d{3})/.exec(u.pathname);
+        const body = pages[u.pathname] && asin ? pages[u.pathname].split('B0SYNTH001').join(asin[1]) : pages[u.pathname];
         if (body) r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body });
         else r.fulfill({ status: 404, contentType: 'text/plain', body: 'not a fixture' });
       });
@@ -116,7 +120,7 @@ for (const channel of CHANNELS) {
       const t2 = await card.innerText();
       assert.match(t2, /Fit/);
       assert.match(t2, /Selected style/);
-      assert.match(t2, /Title/);
+      assert.match(t2, /Item title \(cart\)/);
       assert.match(t2, /Return risk: High/);
       await page.close();
     });
@@ -151,6 +155,17 @@ for (const channel of CHANNELS) {
       await page.locator('button.pill').click();
       assert.equal(await page.locator('.panel > .card').count(), 0);
       assert.ok(imageRequests.length - n0 <= 1);
+      await page.close();
+    });
+    test('title zones and range mentions (0.3.2): no colour, fit or gender finding on a Gold Label jeans page with a fit guide and a brand module', async (t) => {
+      if (skip(t)) return;
+      const page = await open('/dp/B0SYNTH001', 'https://www.amazon.com');
+      await page.locator('button.pill').click();
+      const actionable = await page.locator('.card[data-lc-tier="inconsistent"], .card[data-lc-tier="note"]').evaluateAll((cs) => cs.map((c) => c.getAttribute('data-lc-attr')));
+      for (const attr of ['colour', 'fit-class', 'gender-age', 'size-title']) assert.ok(!actionable.includes(attr), attr + ' should not be flagged: ' + actionable.join(','));
+      const host = await page.locator('[data-listingcheck="host"]').evaluate((h) => h.shadowRoot.textContent);
+      assert.doesNotMatch(host, /'Gold'/);
+      assert.equal(await page.locator('.card[data-lc-attr="colour"]').getAttribute('data-lc-tier'), 'consistent');
       await page.close();
     });
     test('mixed page (Case A): badge counts High and Medium, Low sits in a closed group', async (t) => {
@@ -270,6 +285,8 @@ for (const channel of CHANNELS) {
       await pop.goto(`chrome-extension://${b.id}/popup.html`);
       assert.match(await pop.innerText('body'), /Nothing is sent anywhere/);
       assert.match(await pop.innerText('body'), /main image/);
+      const hrefs = await pop.locator('#links a').evaluateAll((as) => as.map((a) => [a.textContent, a.href, a.target, a.rel]));
+      assert.deepEqual(hrefs, [['Project website', 'https://anirudhkaushik0211.github.io/ListingCheck-extension/', '_blank', 'noopener noreferrer'], ['Source on GitHub', 'https://github.com/AnirudhKaushik0211/ListingCheck-extension', '_blank', 'noopener noreferrer']]);
       await pop.close();
     });
     const COM = 'https://www.amazon.com';

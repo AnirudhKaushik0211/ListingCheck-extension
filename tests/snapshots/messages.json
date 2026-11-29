@@ -106,14 +106,14 @@
  "Size system | amazon.in | a": {
   "tier": "consistent",
   "risk": "high",
-  "headline": "✓ Size system: consistent across Selected size and Title.",
+  "headline": "✓ Size system: consistent across Selected size and Item title (cart).",
   "why": "",
   "caveat": ""
  },
  "Size system | amazon.in | b": {
   "tier": "inconsistent",
   "risk": "high",
-  "headline": "Listing says 'UK 8' (Selected size) — but 'US 8' (Title).",
+  "headline": "Listing says 'UK 8' (Selected size) — but 'US 8' (Bullets).",
   "why": "Buyers may pick the wrong size.",
   "caveat": ""
  },
@@ -125,21 +125,21 @@
  "Size system | amazon.in | d": {
   "tier": "consistent",
   "risk": "high",
-  "headline": "✓ Size system: consistent across Selected size and Title.",
+  "headline": "✓ Size system: consistent across Selected size and Bullets.",
   "why": "",
   "caveat": ""
  },
  "Size system | amazon.com | a": {
   "tier": "consistent",
   "risk": "high",
-  "headline": "✓ Size system: consistent across Selected size and Title.",
+  "headline": "✓ Size system: consistent across Selected size and Item title (cart).",
   "why": "",
   "caveat": ""
  },
  "Size system | amazon.com | b": {
   "tier": "inconsistent",
   "risk": "high",
-  "headline": "Listing says 'UK 8' (Selected size) — but 'US 8' (Title).",
+  "headline": "Listing says 'UK 8' (Selected size) — but 'US 8' (Bullets).",
   "why": "Buyers may pick the wrong size.",
   "caveat": ""
  },
@@ -151,7 +151,7 @@
  "Size system | amazon.com | d": {
   "tier": "consistent",
   "risk": "high",
-  "headline": "✓ Size system: consistent across Selected size and Title.",
+  "headline": "✓ Size system: consistent across Selected size and Bullets.",
   "why": "",
   "caveat": ""
  },
@@ -202,7 +202,7 @@
  "Size chart vs options | amazon.in | a": {
   "tier": "consistent",
   "risk": "high",
-  "headline": "✓ Size chart: the size options and the size chart list the same sizes.",
+  "headline": "✓ Size chart: every offered size is in the size chart.",
   "why": "",
   "caveat": ""
  },
@@ -221,14 +221,14 @@
  "Size chart vs options | amazon.in | d": {
   "tier": "consistent",
   "risk": "high",
-  "headline": "✓ Size chart: the size options and the size chart list the same sizes.",
+  "headline": "✓ Size chart: every offered size is in the size chart.",
   "why": "",
   "caveat": ""
  },
  "Size chart vs options | amazon.com | a": {
   "tier": "consistent",
   "risk": "high",
-  "headline": "✓ Size chart: the size options and the size chart list the same sizes.",
+  "headline": "✓ Size chart: every offered size is in the size chart.",
   "why": "",
   "caveat": ""
  },
@@ -247,7 +247,7 @@
  "Size chart vs options | amazon.com | d": {
   "tier": "consistent",
   "risk": "high",
-  "headline": "✓ Size chart: the size options and the size chart list the same sizes.",
+  "headline": "✓ Size chart: every offered size is in the size chart.",
   "why": "",
   "caveat": ""
  },
@@ -302,6 +302,54 @@
   "headline": "✓ Gender / age group: consistent across Product details: Department and Title.",
   "why": "",
   "caveat": ""
+ },
+ "Selected size and title | amazon.in | a": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Selected size and item title: consistent across Size selector and Item title (cart).",
+  "why": "",
+  "caveat": ""
+ },
+ "Selected size and title | amazon.in | b": {
+  "tier": "inconsistent",
+  "risk": "high",
+  "headline": "Listing says 'US 10' (Size selector) — but 'US 9' (Item title (cart)).",
+  "why": "Buyers may receive a different size from the one they selected.",
+  "caveat": ""
+ },
+ "Selected size and title | amazon.in | c": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check selected size and item title — only one source states it."
+ },
+ "Selected size and title | amazon.in | d": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check selected size and item title — only one source states it."
+ },
+ "Selected size and title | amazon.com | a": {
+  "tier": "consistent",
+  "risk": "high",
+  "headline": "✓ Selected size and item title: consistent across Size selector and Item title (cart).",
+  "why": "",
+  "caveat": ""
+ },
+ "Selected size and title | amazon.com | b": {
+  "tier": "inconsistent",
+  "risk": "high",
+  "headline": "Listing says 'US 10' (Size selector) — but 'US 9' (Item title (cart)).",
+  "why": "Buyers may receive a different size from the one they selected.",
+  "caveat": ""
+ },
+ "Selected size and title | amazon.com | c": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check selected size and item title — only one source states it."
+ },
+ "Selected size and title | amazon.com | d": {
+  "tier": "unchecked",
+  "risk": "high",
+  "text": "Can't check selected size and item title — only one source states it."
  },
  "Colour name | amazon.in | a": {
   "tier": "consistent",
@@ -569,7 +617,7 @@
  "Assembly | amazon.in | b": {
   "tier": "inconsistent",
   "risk": "low",
-  "headline": "Listing says 'No assembly required' (Bullets) — but 'Easy to assemble' (Description).",
+  "headline": "Listing says 'No assembly required' (Bullets) — but 'easy to assemble' (Description).",
   "why": "Buyers may not expect to assemble the item.",
   "caveat": "Description and A+ text may cover other variants."
  },
@@ -595,7 +643,7 @@
  "Assembly | amazon.com | b": {
   "tier": "inconsistent",
   "risk": "low",
-  "headline": "Listing says 'No assembly required' (Bullets) — but 'Easy to assemble' (Description).",
+  "headline": "Listing says 'No assembly required' (Bullets) — but 'easy to assemble' (Description).",
   "why": "Buyers may not expect to assemble the item.",
   "caveat": "Description and A+ text may cover other variants."
  },
@@ -1030,7 +1078,7 @@
  "Size chart: sizes | amazon.in | a": {
   "tier": "consistent",
   "risk": "medium",
-  "headline": "✓ Size chart sizes: the size options and the size chart list the same sizes.",
+  "headline": "✓ Size chart sizes: every offered size is in the size chart.",
   "why": "",
   "caveat": ""
  },
@@ -1049,14 +1097,14 @@
  "Size chart: sizes | amazon.in | d": {
   "tier": "consistent",
   "risk": "medium",
-  "headline": "✓ Size chart sizes: the size options and the size chart list the same sizes.",
+  "headline": "✓ Size chart sizes: every offered size is in the size chart.",
   "why": "",
   "caveat": ""
  },
  "Size chart: sizes | amazon.com | a": {
   "tier": "consistent",
   "risk": "medium",
-  "headline": "✓ Size chart sizes: the size options and the size chart list the same sizes.",
+  "headline": "✓ Size chart sizes: every offered size is in the size chart.",
   "why": "",
   "caveat": ""
  },
@@ -1075,7 +1123,7 @@
  "Size chart: sizes | amazon.com | d": {
   "tier": "consistent",
   "risk": "medium",
-  "headline": "✓ Size chart sizes: the size options and the size chart list the same sizes.",
+  "headline": "✓ Size chart sizes: every offered size is in the size chart.",
   "why": "",
   "caveat": ""
  },
@@ -1089,8 +1137,8 @@
  "Size chart: system | amazon.in | b": {
   "tier": "inconsistent",
   "risk": "high",
-  "headline": "Listing says 'EU 42' (Selected size) — but the size chart is in US sizes, with no conversion.",
-  "why": "Buyers may read the chart in the wrong size system and pick the wrong size.",
+  "headline": "Listing says 'EU 42' (Selected size) — but the size chart lists only US sizes.",
+  "why": "Buyers can't tell which chart row fits them.",
   "caveat": ""
  },
  "Size chart: system | amazon.in | c": {
@@ -1115,8 +1163,8 @@
  "Size chart: system | amazon.com | b": {
   "tier": "inconsistent",
   "risk": "high",
-  "headline": "Listing says 'EU 42' (Selected size) — but the size chart is in US sizes, with no conversion.",
-  "why": "Buyers may read the chart in the wrong size system and pick the wrong size.",
+  "headline": "Listing says 'EU 42' (Selected size) — but the size chart lists only US sizes.",
+  "why": "Buyers can't tell which chart row fits them.",
   "caveat": ""
  },
  "Size chart: system | amazon.com | c": {

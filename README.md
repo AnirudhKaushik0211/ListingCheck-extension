@@ -10,7 +10,7 @@
 
 **[Website](https://anirudhkaushik0211.github.io/ListingCheck-extension/)** · **[Install](#install)** · **[What it checks](#what-it-checks)** · [Check rules](docs/CHECKS.md) · [Changelog](CHANGELOG.md)
 
-Chrome and Edge · amazon.in and amazon.com · Latest: 0.3.0 · Screenshots use invented products.
+Chrome and Edge · amazon.in and amazon.com · Latest: 0.3.2 · Screenshots use invented products.
 
 </div>
 
@@ -77,7 +77,7 @@ The extension is not on any store. You load it from a folder, in two minutes.
 Needs Node 24. `npm install` once, then `npm test` (unit and jsdom tests on synthetic pages) and `npm run test:e2e` (loads the extension in installed Edge and Chrome). All test pages are synthetic: invented brands and ASINs (`B0SYNTH...`). Licence: MIT, see [LICENSE](LICENSE).
 
 ## Version history
-Latest: 0.3.0, with automatic size-chart reading and customer fit feedback. The full list is in [CHANGELOG.md](CHANGELOG.md).
+Latest: 0.3.2, which reads titles in Brand + Department + Style + Colour + Size order (colour words in brand or line names are ignored), ignores range and collective mentions, matches offered sizes against the size chart (not the reverse) and checks the selected size against the title. 0.3.1 added popup links to the project website and GitHub. 0.3.0 added automatic size-chart reading and customer fit feedback. The full list is in [CHANGELOG.md](CHANGELOG.md).
 
 ## More projects by Anirudh
 

@@ -2,11 +2,12 @@
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 /**
  * o = { title, bullets: [], rows: [[label, value]], breadcrumb: [], variants: { dim: { selected, options: [] } }, description, aplus,
- *       sizeChart: [sizes], image: 'SYNTHxxxx', rawHead: '' }
+ *       sizeChart: [sizes], image: 'SYNTHxxxx', rawHead: '', child: 'item title of the selected child ASIN (embedded variation data, 0.3.2)' }
  */
 export function pageHtml(o = {}) {
   const parts = ['<!doctype html><html><head><meta charset="utf-8"><title>Synthetic listing</title></head><body>'];
   if (o.breadcrumb) parts.push(`<div id="wayfinding-breadcrumbs_feature_div"><ul>${o.breadcrumb.map((b) => `<li><span class="a-list-item"><a href="#">${esc(b)}</a></span></li>`).join('')}</ul></div>`);
+  if (o.byline) parts.push(`<div id="bylineInfo_feature_div"><a id="bylineInfo" href="#">${esc(o.byline)}</a></div>`);
   if (o.title != null) parts.push(`<h1><span id="productTitle">${esc(o.title)}</span></h1>`);
   for (const [dim, v] of Object.entries(o.variants || {})) {
     if (dim === 'size_name' && v.dropdown) {
@@ -29,6 +30,7 @@ export function pageHtml(o = {}) {
   }  if (o.description) parts.push(`<div id="productDescription"><p>${esc(o.description)}</p></div>`);
   if (o.aplus) parts.push(`<div id="aplus"><p>${esc(o.aplus)}</p></div>`);
   if (o.sizeChart) parts.push(`<table id="sizeChartFlyoutTable"><tr><th>Size</th><th>Chest</th></tr>${o.sizeChart.map((s) => `<tr><td>${esc(s)}</td><td>40</td></tr>`).join('')}</table>`);
+  if (o.child) parts.push(`<script>var twisterData = {"childTitles":{"B0SYNTH001":{"asin":"B0SYNTH001","title":${JSON.stringify(o.child).replace(/</g, '\\u003c')}}}};</script>`);
   if (o.extra) parts.push(o.extra);
   parts.push('</body></html>');
   return parts.join('\n');

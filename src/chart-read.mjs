@@ -1,10 +1,10 @@
-﻿// Reads the product's size chart on apparel and footwear pages (0.3.0). Design rule: never show the user UI they did not ask for just so the tool can validate.
+// Reads the product's size chart on apparel and footwear pages (0.3.0). Design rule: never show the user UI they did not ask for just so the tool can validate.
 //   A  reads what the page already holds: a table in the DOM (also in a hidden preload popover, a template or a data attribute), or the one
 //      same-origin URL the page's own size-chart trigger uses (a single read-only GET, only to the page's origin, at most once per page).
 //   B  opens the page's own popover while everything it adds is kept hidden (visibility:hidden), reads the table, closes it and restores styles, focus and scroll.
 //   C  last resort: a normal open and immediate close (a brief flash, under 500 ms), then the same restoring.
 // The only network request in a content script is the sameOriginGet function below. The build allows the one network call in this module only, and only with location.origin.
-import { parseSize, usSizeWord } from './size-common.mjs';
+import { parseSize, usSizeWord, compositeOf } from './size-common.mjs';
 import { clip } from './text.mjs';
 
 export const CHART_TIMING = { bWaitMs: 800, cWaitMs: 280, closeWaitMs: 250, cCloseWaitMs: 100, cVisibleMaxMs: 440, pollMs: 40, fetchMs: 1200, budgetMs: 1500 };
@@ -67,7 +67,7 @@ export function chartSpecialIn(text) {
   if (/(?<![a-z])(?:regular|standard)(?![a-z])/i.test(t)) out.push('regular');
   return out;
 }
-const chartLooksSize = (t) => Boolean(parseSize(t)) || Boolean(usSizeWord(t));
+const chartLooksSize = (t) => Boolean(parseSize(t)) || Boolean(usSizeWord(t)) || Boolean(compositeOf(t));
 const chartLabel = (t) => usSizeWord(t) || t;
 function chartCaption(table) {
   const own = table.querySelector('caption');
@@ -97,7 +97,8 @@ export function parseChartTable(table) {
   const across = head.slice(1).filter(chartLooksSize).length;
   const down = body.filter((r) => chartMeasureOf(r[0])).length;
   const transposed = head.length >= 3 && across >= Math.ceil((head.length - 1) * 0.6) && down >= Math.ceil(body.length * 0.6) && !chartLooksSize(body[0][0]);
-  const chart = { caption, labels: [], orientation: transposed ? 'columns' : 'rows', measures: [], units: [], systems: [], special: [], systemColumns: [], rows: transposed ? head.length - 1 : body.length, text: '' };
+  // inseamValues (0.3.2): the inseam or length axis of a jeans chart: the numbers across the top of a waist x inseam grid, or an Inseam column.
+  const chart = { caption, labels: [], orientation: transposed ? 'columns' : 'rows', measures: [], units: [], systems: [], special: [], systemColumns: [], inseamValues: [], rows: transposed ? head.length - 1 : body.length, text: '' };
   const units = new Set();
   const systems = new Set(chartSystemsIn(caption));
   const unitCap = chartUnitOf(caption);
@@ -126,8 +127,11 @@ export function parseChartTable(table) {
         chart.systemColumns.push({ system: sys[0], values: body.map((r) => chartTidy(r[j] || '')).filter(Boolean) });
       } else if (measure) {
         if (!chart.measures.includes(measure)) chart.measures.push(measure);
+        if (measure === 'inseam') for (const r of body) { const m = /(?<![\d.])(\d{2})(?![\d])/.exec(r[j] || ''); if (m) chart.inseamValues.push(Number(m[1])); }
       }
     }
+    // A waist x inseam grid: the corner cell names waist or inseam and the header row holds the inseam numbers.
+    if (/waist|inseam|length/i.test(head[0] || '')) for (const h of head.slice(1)) { const m = /^\s*(\d{2})\s*(?:l|")?\s*$/i.exec(h); if (m) chart.inseamValues.push(Number(m[1])); }
     if (!units.size) {
       for (const r of body.slice(0, 6)) for (const c of r.slice(1)) { const m = /\d\s*(cm|in)\b/i.exec(c); if (m) units.add(CHART_UNIT_NAMES[m[1].toLowerCase()]); }
     }
@@ -143,7 +147,7 @@ export function parseChartTable(table) {
   chart.text = clip([caption, ...chart.labels].join(' '), 200);
   // A size chart has at least two recognisable sizes and either measurements, a second system or a header that says size.
   const sizes = chart.labels.filter(chartLooksSize).length;
-  const sizeHead = /size/i.test(head[0] || '') || transposed || chart.systemColumns.length > 0 || chart.measures.length > 0;
+  const sizeHead = /size|waist/i.test(head[0] || '') || transposed || chart.systemColumns.length > 0 || chart.measures.length > 0;
   return sizes >= 2 && sizeHead ? chart : null;
 }
 /** Merges the charts of one page (a size chart popover often holds several tables). */
@@ -159,6 +163,7 @@ export function mergeCharts(list) {
     systems: uniq(list.flatMap((c) => c.systems)),
     special: uniq(list.flatMap((c) => c.special)),
     systemColumns: list.flatMap((c) => c.systemColumns),
+    inseamValues: uniq(list.flatMap((c) => c.inseamValues || [])),
     rows: list.reduce((n, c) => n + c.rows, 0),
     text: clip(list.map((c) => c.text).join(' | '), 300)
   };

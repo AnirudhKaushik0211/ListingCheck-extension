@@ -41,8 +41,23 @@ export function dimKinds(ctx) {
   return out;
 }
 const FIT_ROW_RX = /^(?:fit(?:\s*type)?|fit\s*style)$/i;
+// A description or A+ text that names two or more fit classes, even as bare words in a fit guide ("Straight", "Slim", "Loose"),
+// lists the range: none of its fit values are used (0.3.2).
+// "Straight" and "classic" name the regular class in a fit list; "true", "standard", "comfort" and "easy" are too common to count here.
+const FIT_RANGE_TERMS = { ...FIT_TERMS, regular: String.raw`regular|classic|straight`, relaxed: String.raw`relaxed|loose|baggy` };
+const FIT_RANGE_WORDS = Object.entries(FIT_RANGE_TERMS).map(([cls, t]) => [cls, new RegExp(String.raw`(?<![a-z])(?:${t})(?![a-z])`, 'gi')]);
+function fitRangeSources(ctx) {
+  const out = new Set();
+  for (const [id, text] of [['description', ctx.facts.description], ['aplus', ctx.facts.aplus]]) {
+    const classes = new Set();
+    for (const [cls, rx] of FIT_RANGE_WORDS) { rx.lastIndex = 0; if (rx.test(text || '')) classes.add(cls); }
+    if (classes.size >= 2) out.add(id);
+  }
+  return out;
+}
 function fitReadings(ctx) {
   const out = [];
+  const ranges = fitRangeSources(ctx);
   const kinds = dimKinds(ctx);
   for (const dim of kinds.fit) {
     const text = ctx.selected(dim);
@@ -55,8 +70,8 @@ function fitReadings(ctx) {
   }
   out.push(...freeReadings(ctx, FIT_FREE_RX, (h, source) => {
     const cls = fitClassFree(h.raw);
-    return cls ? rd('fit-class', cls, h.raw, source, { explicit: true }) : null;
-  }, { only: ['title', 'bullets', 'description', 'aplus'] }));
+    return cls && !ranges.has(source.id) ? rd('fit-class', cls, h.raw, source, { explicit: true }) : null;
+  }, { only: ['title', 'bullets', 'description', 'aplus'], withCart: true }));
   for (const row of ctx.rowsLike(/^(?:generic name|item name)$/i)) {
     const m = FIT_FREE_RX.exec(row.value);
     const cls = m && fitClassFree(m[0]);
@@ -106,7 +121,7 @@ export function sizeTypeReadings(ctx) {
   out.push(...freeReadings(ctx, TYPE_FREE_RX, (h, source) => {
     const c = sizeTypeOf(h.raw, false);
     return c ? rd('size-type', c, h.raw, source, { explicit: true }) : null;
-  }, { only: ['title', 'bullets', 'description', 'aplus'] }));
+  }, { only: ['title', 'bullets', 'description', 'aplus'], titleEnd: true, withCart: true }));
   return out;
 }
 function typeRelation(a, b) {

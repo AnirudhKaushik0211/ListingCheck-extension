@@ -44,7 +44,7 @@ test('colour: navy and cobalt are the same family; navy and maroon conflict', ()
   assert.equal(f.risk, 'medium');
 });
 test('colour: multicolour against a single colour is a note', () => {
-  const f = c({ title: 'Zentra Blue Striped Shirt', variants: { color_name: { selected: 'Multicolor', options: ['Multicolor'] } } });
+  const f = c({ title: "Zentra Men's Striped Shirt, Blue", child: "Zentra Men's Striped Shirt, Blue", variants: { color_name: { selected: 'Multicolor', options: ['Multicolor'] } } });
   assert.equal(f.tier, 'note');
 });
 test('colour: neighbouring families are a note', () => {
@@ -66,7 +66,7 @@ test('colour: also-available-in clauses and weak bullets', () => {
   assert.equal(c({ title: 'Zentra Navy Shirt', rows: [['Colour', 'Navy']], bullets: ['Pairs well with white sneakers'] }).tier, 'consistent');
 });
 test('colour: twister script fallback reads the swatch', () => {
-  const f = c({ title: 'Zentra Red Shirt', extra: '<script>var data = {"twister": 1, "color_name":"Navy Blue"};</script>' });
+  const f = c({ title: 'Zentra Red Shirt', child: 'Zentra Red Shirt', extra: '<script>var data = {"twister": 1, "color_name":"Navy Blue"};</script>' });
   assert.equal(f.tier, 'inconsistent');
 });
 test('colour: photo note over a consistent name check; never an inconsistency', () => {

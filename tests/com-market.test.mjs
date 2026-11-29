@@ -57,14 +57,14 @@ test('size words on a .com page read as letters; on .in they are left as written
   assert.equal(i.variants.selected.size_name, 'X-Large');
 });
 test('US shoe sizes: EU and UK against US convert within one size; the same number under two systems conflicts', () => {
-  const o = (title, sel) => ({ breadcrumb: SHOE_COM, title, variants: { size_name: { selected: sel, options: [sel] } } });
+  const o = (title, sel) => ({ breadcrumb: SHOE_COM, title, child: title, variants: { size_name: { selected: sel, options: [sel] } } });
   assert.equal(com('size-system', o("Zentra Men's Shoes EU 44", 'US 10')).tier, 'consistent');
   assert.equal(com('size-system', o("Zentra Men's Shoes UK 10", 'US 10')).tier, 'inconsistent');
   assert.equal(com('size-system', o("Zentra Men's Shoes UK 9", "Men's 10 US")).tier, 'consistent');
   assert.equal(com('size-system', o("Zentra Men's Shoes, UK 9 / US 10", 'UK 9')).tier !== 'inconsistent', true);
 });
 test('size system default: a bare number is US on amazon.com and unread on amazon.in', () => {
-  const o = { breadcrumb: SHOE_COM, title: "Zentra Men's Running Shoes, UK 10", variants: { size_name: { selected: '10', options: ['9', '10', '11'] } } };
+  const o = { breadcrumb: SHOE_COM, title: "Zentra Men's Running Shoes, UK 10", child: "Zentra Men's Running Shoes, UK 10", variants: { size_name: { selected: '10', options: ['9', '10', '11'] } } };
   const c = com('size-system', o);
   assert.equal(c.tier, 'inconsistent');
   assert.match(c.headline, /Selected size says '10'/);
@@ -127,8 +127,8 @@ test('colour spelling: Color and Colour rows, gray and grey, twister swatches', 
   assert.equal(com('colour', { breadcrumb: APP_COM, title: 'Zentra Grey Shirt', overview: [['Color', 'Gray']] }).tier, 'consistent');
   assert.equal(com('colour', { breadcrumb: APP_COM, title: 'Zentra Gray Shirt', overview: [['Colour', 'Grey']] }).tier, 'consistent');
   assert.equal(com('colour', { breadcrumb: APP_COM, title: 'Zentra Charcoal Shirt', overview: [['Color', 'Gray']] }).tier, 'consistent');
-  assert.equal(com('colour', { breadcrumb: APP_COM, title: 'Zentra Blue Shirt', twister: { color_name: { selected: 'Red', options: ['Red', 'Blue'] } } }).tier, 'inconsistent');
-  assert.equal(com('colour', { breadcrumb: APP_COM, title: 'Zentra Navy Shirt', variants: { color_name: { selected: 'Navy', options: ['Navy'] } } }).tier, 'consistent');
+  assert.equal(com('colour', { breadcrumb: APP_COM, title: 'Zentra Blue Shirt', child: 'Zentra Blue Shirt', twister: { color_name: { selected: 'Red', options: ['Red', 'Blue'] } } }).tier, 'inconsistent');
+  assert.equal(com('colour', { breadcrumb: APP_COM, title: 'Zentra Navy Shirt', child: 'Zentra Navy Shirt', variants: { color_name: { selected: 'Navy', options: ['Navy'] } } }).tier, 'consistent');
 });
 test('spelling variants do not change classes or materials (center and centre, fiber and fibre, jewelry and jewellery)', () => {
   const t = (title) => com('product-class', { breadcrumb: ['Home & Kitchen', 'Furniture', 'Coffee Tables'], title }).tier;

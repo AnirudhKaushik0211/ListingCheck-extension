@@ -1,4 +1,23 @@
-﻿# Changelog
+# Changelog
+## 0.3.2
+Title parsing follows Brand + Department + Style + Colour + Size order; colour words in brand or line names are ignored. Owner-approved rule fixes from live amazon.com tests; no new permissions.
+### Fixed
+- Title parsing follows Brand + Department + Style + Colour + Size order; colour words in brand or line names are ignored. A jeans title whose line name contains "Gold" no longer reads as a gold item. The brand comes from the byline, the Brand row or the Manufacturer row; the title colour is read only after the department and style words (or, with no department word, in the last half of the title or next to a size). A short guard list of brand and line names with colour words is an extra safety net. Size and special size type are read from the title end zone.
+- Variant attributes are checked against the selected item's own title, not the family title. The page title comes from the parent ASIN, so for colour, size, size system, special size type, pack and (where it is a variation dimension) fit it is not a source. The item title of the selected child ASIN ("Item title (cart)": the page's variation data, an Item name row, or the per-variant document title; the cart is never touched), the details rows and the bullets are. Without them a variant value in the page title gives no finding.
+- Fashion colour names map by their colour word ("Indigo Moonrise" is blue; rinse, stonewash and dark, medium or light wash are denim blue); bracketed qualifiers such as "(No Stretch)" are ignored.
+- Range mentions: a bullet, the description or the A+ content that names two or more values of one attribute (a fit guide listing Straight, Bootcut, Relaxed, Loose and Slim, even as bare words) lists a range and gives no finding for that attribute. A+ fit guide, comparison and collection modules are ignored for conflicts. A description or A+ value is low-trust: it raises an inconsistency only when it is phrased about this product ("this jean has a slim fit"); otherwise it is at most a Low note, and for gender nothing.
+- Collective mentions: values joined as alternatives in one phrase, including the title ("Short or Long Sleeve", "Black/Navy", "Slim or Regular Fit"), are not a claim of either value. They support a single value they list; a value outside the list is a Low note.
+- Brand-level A+ modules ("From the brand", brand story, category tiles and carousels) describe the brand, not this product, and are no longer read. A men's jean no longer shows a gender finding from a "Women's Workwear" tile.
+- Whole-unit parsing: a match inside a larger unit is not a claim ("29" in "29W x 30L", "stretch" in "non-stretch", "Gold" in "Gold Label", a word inside a model number), and the phrase shown is the whole unit ("women's workwear", not "women's w").
+### Changed
+- The size chart check now matches offered sizes against the chart, not the reverse. Chart sizes that are not offered give no finding. Sizes are matched in the same system and label as the buyer sees them, with no conversion between systems or between letters and numbers; a chart without the listing's size system is High ("Listing says 'UK 8' (Selected size) — but the size chart lists only EU sizes.").
+- Waist x inseam sizes ("29W x 30L", "29 x 30", "38/34", "W38 L34") are one label. They are matched against W x L chart labels, against a waist and inseam grid by axis, or against a waist-only chart by waist. A chart layout that is not understood gives "Can't check size chart sizes — size chart layout not understood." instead of a finding. Several missing sizes show three, then "(+N more)".
+### Added
+- Selected size and item title (`size-title`, High): the size in the selector must be the size the item title (cart) or a Size row names. A different size, or a size in another system, is an apparent inconsistency; a range ("Sizes 6-12") gives no finding.
+## 0.3.1
+The toolbar popup now links to the project website and GitHub, with the version number. No new permissions; no change to checks or rules.
+### Added
+- Popup links to the project website and GitHub: one small muted line under the feedback button, "Project website · Source on GitHub · v0.3.1". Links open in a new tab, only the two project URLs are allowed, and they work with the keyboard.
 ## 0.3.0
 Automatic size-chart reading and customer fit feedback, on Amazon.in and Amazon.com. The three owner-approved rule fixes from 0.2.0 stay on both hosts.
 Design rule (owner): never show the user UI they did not ask for just so the tool can validate. The size chart is read invisibly first; a brief flash is only a last-resort fallback.

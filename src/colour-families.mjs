@@ -1,3 +1,4 @@
+import { fragmentOf } from './units.mjs';
 // Colour families, name map and adjacency. Families, prototypes, near sets and names come from the owner's sibling listing project (src/families.json there), extended.
 export const FAMILIES = ['black', 'white', 'grey', 'brown', 'beige', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink'];
 export const PROTOTYPES = {
@@ -29,7 +30,7 @@ export const NAME_MAP = {
   orange: 'orange', rust: 'orange', coral: 'orange', peach: 'orange', terracotta: 'orange',
   yellow: 'yellow', mustard: 'yellow', gold: 'yellow', golden: 'yellow', lemon: 'yellow',
   green: 'green', olive: 'green', emerald: 'green', lime: 'green', sage: 'green', mint: 'green', forest: 'green', 'bottle green': 'green', mehendi: 'green',
-  blue: 'blue', navy: 'blue', 'navy blue': 'blue', teal: 'blue', turquoise: 'blue', cyan: 'blue', aqua: 'blue', cobalt: 'blue', denim: 'blue', indigo: 'blue', azure: 'blue', 'sky blue': 'blue', 'royal blue': 'blue',
+  blue: 'blue', rinse: 'blue', stonewash: 'blue', 'stone wash': 'blue', 'dark wash': 'blue', 'medium wash': 'blue', 'light wash': 'blue', navy: 'blue', 'navy blue': 'blue', teal: 'blue', turquoise: 'blue', cyan: 'blue', aqua: 'blue', cobalt: 'blue', denim: 'blue', indigo: 'blue', azure: 'blue', 'sky blue': 'blue', 'royal blue': 'blue',
   purple: 'purple', violet: 'purple', lavender: 'purple', plum: 'purple', lilac: 'purple', mauve: 'purple',
   pink: 'pink', rose: 'pink', 'rose gold': 'pink', magenta: 'pink', fuchsia: 'pink', blush: 'pink'
 };
@@ -52,12 +53,15 @@ export function colourMentions(text, structured = false) {
     const next = after ? after[1].toLowerCase() : '';
     const prev = /([a-z-]+)\s*$/i.exec(src.slice(0, m.index));
     const prevWord = prev ? prev[1].toLowerCase() : '';
+    // A colour word inside a model number, a waist x inseam size or a brand or line name is not a colour (0.3.2).
+    if (fragmentOf(src, m.index, m.index + m[0].length, ['sku', 'wxl', 'brand'])) continue;
     if (MULTI_SET.has(key)) { out.push({ family: 'multi', raw: m[0], index: m.index }); continue; }
     if (!structured) {
       if (STRUCTURED_ONLY.has(key)) continue;
       if (NOT_COLOUR_NEXT.has(next)) continue;
       if (WOOD_NAMES.has(key) && next === 'wood') continue;
       if (key === 'cream' && prevWord === 'ice') continue;
+      if (key === 'rinse' && (prevWord === 'no' || next === 'free' || next === 'off')) continue;
       if (key === 'rose' && next === 'gold') continue;
       if (key === 'gold' && prevWord === 'rose') continue;
     } else if (key === 'gold' && prevWord === 'rose') continue;

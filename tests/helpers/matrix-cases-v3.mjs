@@ -1,11 +1,12 @@
-﻿// Cases of the 0.3.0 layer matrix (size chart read automatically, customer fit feedback). Used by tests/layer-matrix-v3.test.mjs and tests/messages.test.mjs.
+// Cases of the 0.3.0 layer matrix (size chart read automatically, customer fit feedback). Used by tests/layer-matrix-v3.test.mjs and tests/messages.test.mjs.
 import { factsOf } from '../helpers.mjs';
 import { tableHtml, blockHtml, chartOf } from './chart.mjs';
 import { evaluate } from '../../src/engine.mjs';
 const CRUMB = {
   shirt: { in: ['Clothing & Accessories', 'Shirts'], com: ['Clothing, Shoes & Jewelry', 'Clothing', 'Shirts'] },
   dress: { in: ['Clothing & Accessories', 'Dresses'], com: ['Clothing, Shoes & Jewelry', 'Clothing', 'Dresses'] },
-  shoe: { in: ['Shoes & Handbags', 'Shoes'], com: ['Clothing, Shoes & Jewelry', 'Shoes'] }
+  shoe: { in: ['Shoes & Handbags', 'Shoes'], com: ['Clothing, Shoes & Jewelry', 'Shoes'] },
+  jeans: { in: ['Clothing & Accessories', 'Men', 'Jeans'], com: ['Clothing, Shoes & Jewelry', 'Men', 'Clothing', 'Jeans'] }
 };
 const sel = (selected, options) => ({ size_name: { selected, options } });
 const SHIRT = "Zentra Men's Cotton Shirt";
@@ -21,7 +22,12 @@ export const LAYERS_V3 = [
     a: { o: page(h, 'shirt', SHIRT, { variants: sel('M', ['S', 'M', 'L', 'XL']) }), chart: alpha('US MEN SHIRT', ['Brand Size', 'Chest (in)']), tier: 'consistent', why: 'options and chart list the same sizes' },
     b: { o: page(h, 'shirt', SHIRT, { variants: sel('M', ['S', 'M', 'L', 'XL', 'XXL']) }), chart: alpha('US MEN SHIRT', ['Brand Size', 'Chest (in)']), tier: 'note', why: 'XXL is offered but the chart stops at XL' },
     c: { o: page(h, 'shirt', SHIRT, { variants: sel('M', ['S', 'M', 'L', 'XL']) }), chart: { status: 'image' }, tier: 'unchecked', why: 'the chart is an image: "Size chart is an image; not read"' },
-    d: { o: page(h, 'shirt', SHIRT, { variants: sel('M', ['S', 'M', 'L', 'XL', 'XXL']) }), chart: alpha('US MEN SHIRT', ['Brand Size', 'Chest (in)'], ['XS', 'S', 'M', 'L', 'XL', '2XL']), tier: 'consistent', why: 'XXL equals 2XL and a single extra chart size (XS) is not flagged' }
+    d: { o: page(h, 'shirt', SHIRT, { variants: sel('M', ['S', 'M', 'L', 'XL', 'XXL']) }), chart: alpha('US MEN SHIRT', ['Brand Size', 'Chest (in)'], ['XS', 'S', 'M', 'L', 'XL', '2XL']), tier: 'consistent', why: 'XXL equals 2XL and a single extra chart size (XS) is not flagged' },
+    // 0.3.2 forward matching: the chart is the full range; chart sizes that are not offered give no finding.
+    f: { o: page(h, 'shirt', SHIRT, { variants: sel('M', ['S', 'M', 'L', 'XL']) }), chart: alpha('US MEN SHIRT', ['Brand Size', 'Chest (in)'], ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL']), tier: 'consistent', why: 'chart XS-3XL, offered S-XL: no finding' },
+    g: { o: page(h, 'shirt', SHIRT, { variants: sel('M', ['S', 'M', 'L', 'XL', '4XL']) }), chart: alpha('US MEN SHIRT', ['Brand Size', 'Chest (in)'], ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL']), tier: 'note', why: '4XL is offered and not in the chart: a Medium note' },
+    h: { o: page(h, 'jeans', "Zentra Men's Slim Jeans", { variants: sel('29W x 30L', ['29W x 30L', '30W x 30L', '32W x 32L']) }), chart: chartOf(tableHtml(['Size', 'Waist (in)'], [['29', '29'], ['30', '30'], ['32', '32']])), tier: 'consistent', why: 'W x L sizes against a waist-only chart: the waist is covered' },
+    i: { o: page(h, 'jeans', "Zentra Men's Slim Jeans", { variants: sel('29W x 30L', ['29W x 30L', '30W x 30L', '32W x 32L']) }), chart: chartOf(tableHtml(['Size', 'Waist (in)'], [['30', '30'], ['32', '32'], ['34', '34']])), tier: 'note', why: "'29W x 30L' is offered and the chart has no waist 29" }
   }) },
   { layer: 'Size chart: system', attr: 'chart-system', build: (h) => ({
     a: { o: page(h, 'shoe', "Zentra Men's Running Shoes UK 8", { variants: sel('UK 8', ['UK 7', 'UK 8', 'UK 9']) }), chart: alpha('UK Shoe', ['Brand Size', 'Foot Length (cm)'], ['7', '8', '9']), tier: 'consistent', why: 'UK listing, UK chart' },

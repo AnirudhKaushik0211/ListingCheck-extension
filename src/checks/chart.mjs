@@ -1,12 +1,12 @@
 // Checks on the size chart read automatically from the page (0.3.0): sizes, size system, special size type and units.
 // facts.chartRead is set by the content script after the panel first renders; until then (and when reading is off or finds nothing) these checks are not checkable.
 import { directFinding, uncheckedFinding, evidenceFromReading } from '../finding.mjs';
-import { sizeKey, conversionPairs } from '../size-common.mjs';
+import { sizeKey, conversionPairs, compositeMissing, compositeWhy, quoteFew, mostlyComposite } from '../size-common.mjs';
 import { sizeSystemReadings } from './size.mjs';
 import { sizeTypeReadings } from './fit.mjs';
 
-const CHART_SIZES_RULE = { id: 'chart-coverage', title: 'Size chart sizes against size options', text: 'Compares the size labels of the size chart the extension read from the page with the sizes offered in the size selector (XXL = 2XL; labels such as Large or X-Large read as L and XL; a shoe chart also lists its US, UK or EU size columns). An offered size the chart does not list is a note, and so are two or more chart sizes that are not offered (they may be out of stock). The chart is read only when the page has a size-chart link or table (apparel and footwear). A chart that is only an image is not read. Switch the reading off in the options page.' };
-const CHART_SYSTEM_RULE = { id: 'chart-system', title: 'Size chart system against the listing', text: 'Reads the size system of the chart (US, UK, EU or India) from its title, its header and its labels, and compares it with the size system the listing states in the selected size, size rows, title and bullets (a bare number on Amazon.com is a US size). A chart that names none of the listing\'s systems is an apparent inconsistency unless the chart lists the listing\'s system in another column or the listing states a conversion.' };
+const CHART_SIZES_RULE = { id: 'chart-coverage', title: 'Size chart sizes against size options', text: 'Compares the size labels of the size chart the extension read from the page with the sizes offered in the size selector (XXL = 2XL; labels such as Large or X-Large read as L and XL; a shoe chart also lists its US, UK or EU size columns). An offered size the chart does not list is a note; chart sizes that are not offered give no finding, because the chart lists the full range of the brand and the selector only the sizes of this listing. The chart is read only when the page has a size-chart link or table (apparel and footwear). A chart that is only an image is not read. Switch the reading off in the options page.' };
+const CHART_SYSTEM_RULE = { id: 'chart-system', title: 'Size chart system against the listing', text: 'Reads the size system of the chart (US, UK, EU or India) from its title, its header and its labels, and compares it with the size system the listing states in the selected size, size rows, title and bullets (a bare number on Amazon.com is a US size). A chart that names none of the listing\'s systems is an apparent inconsistency unless the chart lists the listing\'s system in another column. Sizes are not converted between systems, because buyers cannot see that equivalence.' };
 const CHART_SPECIAL_RULE = { id: 'chart-special', title: 'Size chart against the special size type', text: 'When the listing states a special size type (Petite, Plus, Tall, Big and Tall), looks for it in the chart title and labels. A chart labelled Regular or another special type is a note. A chart that names no size type cannot be compared.' };
 const CHART_UNITS_RULE = { id: 'chart-units', title: 'Size chart units against the listing', text: 'Reads the units of the chart (cm or inches) from its headers and the units of the measurements the listing states (chest, waist, hip, length, inseam, foot). A chart that gives only inches while the listing states only centimetres, or the reverse, is a note: the two are not converted for the reader. A chart that gives both is consistent.' };
 const CH_ALPHA = /^(?:XXS|XS|S|M|L|XL|[2-5]XL)$/;
@@ -35,6 +35,17 @@ export const CHECK_CHART_COVERAGE = {
       return uncheckedFinding('chart-coverage', noChartReason(facts), CHART_SIZES_RULE);
     }
     const offered = ctx.options('size_name');
+    if (mostlyComposite(offered)) {
+      const { layout, missing: miss } = compositeMissing(offered, chart.labels, chart.text, chart.orientation, chart.inseamValues || []);
+      // A chart layout the check does not understand gives no finding (0.3.2): a failed parse never flags offered sizes.
+      if (layout === 'unknown') return uncheckedFinding('chart-coverage', 'chart-layout', CHART_SIZES_RULE);
+      const ev = [{ sourceLabel: 'Size options', level: 'variant', kind: 'selector', text: offered.join(', ').slice(0, 80), value: offered.join(',') }, chartEvidence(chart, chart.labels.join(','))];
+      if (miss.length) {
+        const labels = miss.map((m) => m.label); const why = compositeWhy(miss);
+        return directFinding('chart-coverage', 'note', `Note: Size options offer ${labels.join(', ')}, but the size chart has no ${why}.`, ev, CHART_SIZES_RULE, { details: [`Offered sizes the chart does not cover: ${labels.join(', ')}.`], say: { text: `Size options offer ${quoteFew(labels)} \u2014 but the size chart has no ${why}.` } });
+      }
+      return directFinding('chart-coverage', 'consistent', 'Consistent: every offered size is in the size chart.', ev, CHART_SIZES_RULE, { say: { ok: 'every offered size is in the size chart' } });
+    }
     const keys = (list) => [...new Set(list.map(sizeKey).filter(Boolean))];
     const ck = keys(chart.labels);
     const ok = keys(offered.filter((o) => !CH_IGNORED.test(o.trim())));
@@ -43,18 +54,29 @@ export const CHECK_CHART_COVERAGE = {
     const alphaO = ok.filter((k) => CH_ALPHA.test(k)).length * 2 >= ok.length;
     const pickClass = (ks) => ks.filter((k) => CH_ALPHA.test(k) === alphaO);
     const ckC = pickClass(ck); const okC = pickClass(ok);
-    if (ckC.length < 2 || okC.length < 2) return uncheckedFinding('chart-coverage', 'system-differs', CHART_SIZES_RULE);
+    if (okC.length < 2) return uncheckedFinding('chart-coverage', 'system-differs', CHART_SIZES_RULE);
+    // Sizes are matched as the customer sees them (0.3.2): no conversion between letter and number sizes, or between size systems.
+    // An offered size in a system the chart does not show at all is reported once, by the size chart system check.
+    const sysOf = (k) => { const m = /^(uk|us|eu|ind) /.exec(k); return m ? chCanon(m[1]) : null; };
+    const colSystems = new Set(chart.systemColumns.map((c) => chCanon(c.system)));
+    const labelSystems = new Set(chart.systems.map(chCanon).filter((s) => !colSystems.has(s)));
+    const offeredSys = [...new Set(okC.map(sysOf).filter(Boolean))];
+    if (!alphaO && chart.systems.length && offeredSys.length && !offeredSys.some((s) => chart.systems.map(chCanon).includes(s))) return uncheckedFinding('chart-coverage', 'system-differs', CHART_SIZES_RULE);
     const ck2 = alphaO ? ckC : ckC.map(chStrip);
     const ok2 = alphaO ? okC : okC.map(chStrip);
-    // A shoe chart also lists the sizes of its other columns (US, UK, EU); an offered size found there is covered.
-    const cols = new Set(chart.systemColumns.flatMap((c) => c.values.map((v) => chStrip(sizeKey(v) || ''))).filter(Boolean));
-    const missing = ok2.filter((k) => !ck2.includes(k) && !cols.has(k));
-    const extra = ck2.filter((k) => !ok2.includes(k));
+    const covered = (k, i) => {
+      if (alphaO) return ck2.includes(k);
+      const s = sysOf(okC[i]);
+      if (ck2.includes(k) && (!s || !labelSystems.size || labelSystems.has(s))) return true;
+      // A chart column in the same system as the offered size (a UK column next to EU) covers it; other systems do not.
+      return chart.systemColumns.some((c) => (!s || chCanon(c.system) === s) && c.values.some((v) => chStrip(sizeKey(v) || '') === k));
+    };
+    const missing = ok2.filter((k, i) => !covered(k, i));
     const evOffered = { sourceLabel: 'Size options', level: 'variant', kind: 'selector', text: offered.join(', ').slice(0, 80), value: ok2.join(',') };
     const evChart = chartEvidence(chart, ck2.join(','));
     if (missing.length) return directFinding('chart-coverage', 'note', `Note: Size options offer ${missing.join(', ')}, which the size chart does not list.`, [evOffered, evChart], CHART_SIZES_RULE, { say: { lead: 'Size options offer', a: { v: missing.join(', ') }, but: `the size chart does not list ${missing.length > 1 ? 'them' : 'it'}` } });
-    if (extra.length >= 2) return directFinding('chart-coverage', 'note', `Note: the size chart lists ${extra.join(', ')}, which are not offered; some may be out of stock.`, [evOffered, evChart], CHART_SIZES_RULE, { cautions: ['size-chart-partial'], say: { lead: 'Size chart lists', a: { v: extra.join(', ') }, but: 'the size options do not offer them' } });
-    return directFinding('chart-coverage', 'consistent', 'Consistent: Size options and Size chart agree on the sizes.', [evOffered, evChart], CHART_SIZES_RULE, { say: { ok: 'the size options and the size chart list the same sizes' } });
+    // Forward matching only (0.3.2): the chart is the brand's full size list, so chart sizes that are not offered give no finding.
+    return directFinding('chart-coverage', 'consistent', 'Consistent: every offered size is in the size chart.', [evOffered, evChart], CHART_SIZES_RULE, { say: { ok: 'every offered size is in the size chart' } });
   }
 };
 export const CHECK_CHART_SYSTEM = {
@@ -70,12 +92,9 @@ export const CHECK_CHART_SYSTEM = {
     const common = [...chartSet].some((s) => listingSet.has(s));
     const names = chart.systems.map((s) => CH_SYSTEM_NAME[s] || s).join(' and ');
     if (common) return directFinding('chart-system', 'consistent', `Consistent: the size chart (${names}) and the listing name the same size system.`, [chartEvidence(chart, names), evidenceFromReading(readings[0])], CHART_SYSTEM_RULE);
-    const conv = conversionPairs(ctx.free.flatMap((f) => f.all));
-    for (const l of listingSet) for (const c of chartSet) {
-      if (conv.has([l, c].sort().join('|'))) return directFinding('chart-system', 'consistent', `Consistent: the listing states a conversion between its size system and the chart's (${names}).`, [chartEvidence(chart, names), evidenceFromReading(readings[0])], CHART_SYSTEM_RULE);
-    }
+    // No conversion between systems (0.3.2): buyers cannot see that UK 8 is EU 42, so a chart without the listing's system is flagged.
     const r = readings[0];
-    return directFinding('chart-system', 'inconsistent', `Apparent inconsistency: the size chart is in ${names} sizes, but ${r.source.label} says '${r.raw}' (${CH_SYSTEM_NAME[r.value.system] || r.value.system}); the listing states no conversion.`, [chartEvidence(chart, names), evidenceFromReading(r)], CHART_SYSTEM_RULE, { say: { a: { v: r.raw, src: r.source.label }, but: `the size chart is in ${names} sizes, with no conversion` } });
+    return directFinding('chart-system', 'inconsistent', `Apparent inconsistency: ${r.source.label} says '${r.raw}', but the size chart lists only ${names} sizes.`, [chartEvidence(chart, names), evidenceFromReading(r)], CHART_SYSTEM_RULE, { say: { a: { v: r.raw, src: r.source.label }, but: `the size chart lists only ${names} sizes` } });
   }
 };
 const CH_TYPE_NAME = { plus: 'Plus', petite: 'Petite', tall: 'Tall', big_tall: 'Big and Tall' };

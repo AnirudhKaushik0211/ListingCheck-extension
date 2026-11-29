@@ -1,11 +1,11 @@
 // Size system, size advice and size chart against size options.
 import { rd, decide, toFinding, directFinding, uncheckedFinding, variantSource, SRC } from '../finding.mjs';
 import { hits } from '../clauses.mjs';
-import { parseSize, sizeKey, systemSizesIn, conversionPairs } from '../size-common.mjs';
+import { parseSize, sizeKey, systemSizesIn, conversionPairs, compositeMissing, compositeWhy, quoteFew, mostlyComposite } from '../size-common.mjs';
 
 const SYSTEM_RULE = { id: 'size-system', title: 'Size system', text: 'Reads sizes that name a system (UK, US, EU, India) from the selected size, size rows, title, bullets and description. On Amazon.com a bare number in the selected size or a Size row is read as a US size (US shoe sizes may carry a group word such as Men\'s or Big Kid and a width letter M or W). The same number under two systems is an apparent inconsistency unless the page states a conversion (for example "UK 8 / US 9"). Different numbers that fit the usual adult conversion offsets (US = UK + 1 or 2, EU = UK + 33 or 34, within 1) are compatible; other differing numbers are a note.' };
 const ADVICE_RULE = { id: 'size-advice', title: 'Size advice', text: 'Looks for seller wording that the item runs small or large ("runs small", "size up", "order a size down"). Any such wording is a note because it says the size label does not match the fit. "True to size" against "runs small" from another source is an apparent inconsistency. Conditional advice ("if you are between sizes, size up") and negated wording are ignored.' };
-const CHART_RULE = { id: 'size-chart', title: 'Size chart against size options', text: 'Compares the sizes in a size-chart table on the page with the sizes offered in the size selector (XXL = 2XL). An offered size missing from the chart is an apparent inconsistency. Chart sizes that are not offered are a note (they may be out of stock). Charts that exist only as an image are not read.' };
+const CHART_RULE = { id: 'size-chart', title: 'Size chart against size options', text: 'Compares the sizes in a size-chart table on the page with the sizes offered in the size selector (XXL = 2XL). An offered size missing from the chart is an apparent inconsistency. Chart sizes that are not offered give no finding: the chart lists the full range of the brand. Charts that exist only as an image are not read.' };
 
 const SIZE_ROW_RX = /^(?:size|size system|size standard|size map)$/i;
 const toUk = (system, n, women) => {
@@ -32,8 +32,9 @@ export function sizeSystemReadings(ctx) {
     if (p && p.system) out.push(rd('size-system', { system: p.system, number: p.number }, row.value, row.source));
     else if (us && p && p.number != null && !p.alpha) out.push(rd('size-system', { system: 'us', number: p.number }, row.value, row.source));
   }
-  for (const f of ctx.free) {
-    for (const clause of f.ok) {
+  for (const f of ctx.cart ? [...ctx.free, ctx.cart] : ctx.free) {
+    // In the title, sizes are read from the end zone only (after the brand and department); the same for the item title (cart).
+    for (const clause of (f.source.id === 'title' ? ctx.titleEndOk : f.source.id === 'cart' ? f.endOk : f.ok)) {
       for (const s of systemSizesIn(clause)) out.push(rd('size-system', { system: s.system, number: s.number }, s.raw, f.source));
     }
   }
@@ -103,6 +104,16 @@ export const CHECK_SIZE_CHART = {
     if (facts.chartRead && facts.chartRead.status === 'read') return null;
     const chart = facts.sizeChart;
     const offered = ctx.options('size_name');
+    if (chart && mostlyComposite(offered)) {
+      const { layout, missing: miss } = compositeMissing(offered, chart.sizes, chart.text);
+      if (layout === 'unknown') return uncheckedFinding('size-chart', 'chart-layout', CHART_RULE);
+      const ev = [{ sourceLabel: 'Size options', level: 'variant', kind: 'selector', text: offered.join(', ').slice(0, 80), value: offered.join(',') }, { sourceLabel: SRC.sizechart.label, level: 'variant', kind: 'sizechart', text: chart.sizes.join(', ').slice(0, 80), value: chart.sizes.join(',') }];
+      if (miss.length) {
+        const labels = miss.map((m) => m.label); const why = compositeWhy(miss);
+        return directFinding('size-chart', 'inconsistent', `Apparent inconsistency: Size options offer ${labels.join(', ')}, but the size chart has no ${why}.`, ev, CHART_RULE, { details: [`Offered sizes the chart does not cover: ${labels.join(', ')}.`], say: { text: `Size options offer ${quoteFew(labels)} \u2014 but the size chart has no ${why}.` } });
+      }
+      return directFinding('size-chart', 'consistent', 'Consistent: every offered size is in the size chart.', ev, CHART_RULE, { say: { ok: 'every offered size is in the size chart' } });
+    }
     const ck = chart ? [...new Set(chart.sizes.map(sizeKey).filter(Boolean))] : [];
     const ok = [...new Set(offered.filter((o) => !IGNORED_SIZES.test(o.trim())).map(sizeKey).filter(Boolean))];
     if (!chart) return uncheckedFinding('size-chart', 'no-chart', CHART_RULE);
@@ -112,11 +123,10 @@ export const CHECK_SIZE_CHART = {
     const ck2 = alphaC ? ck : ck.map(stripSys); const ok2 = alphaO ? ok : ok.map(stripSys);
     if (alphaC !== alphaO) return uncheckedFinding('size-chart', 'system-differs', CHART_RULE);
     const missing = ok2.filter((k) => !ck2.includes(k));
-    const extra = ck2.filter((k) => !ok2.includes(k));
     const evOffered = { sourceLabel: 'Size options', level: 'variant', kind: 'selector', text: offered.join(', ').slice(0, 80), value: ok2.join(',') };
     const evChart = { sourceLabel: SRC.sizechart.label, level: 'variant', kind: 'sizechart', text: chart.sizes.join(', ').slice(0, 80), value: ck2.join(',') };
     if (missing.length) return directFinding('size-chart', 'inconsistent', `Apparent inconsistency: Size options offer ${missing.join(', ')}, which the size chart does not list.`, [evOffered, evChart], CHART_RULE, { say: { lead: 'Size options offer', a: { v: missing.join(', ') }, but: `the size chart does not list ${missing.length > 1 ? 'them' : 'it'}` } });
-    if (extra.length >= 2) return directFinding('size-chart', 'note', `Note: the size chart lists ${extra.join(', ')}, which are not offered; some may be out of stock.`, [evOffered, evChart], CHART_RULE, { cautions: ['size-chart-partial'], say: { lead: 'Size chart lists', a: { v: extra.join(', ') }, but: 'the size options do not offer them' } });
-    return directFinding('size-chart', 'consistent', 'Consistent: Size options and Size chart agree on size chart.', [evOffered, evChart], CHART_RULE, { say: { ok: 'the size options and the size chart list the same sizes' } });
+    // The chart is the brand's full size list: chart sizes that are not offered are normal (0.3.2) and give no finding.
+    return directFinding('size-chart', 'consistent', 'Consistent: every offered size is in the size chart.', [evOffered, evChart], CHART_RULE, { say: { ok: 'every offered size is in the size chart' } });
   }
 };

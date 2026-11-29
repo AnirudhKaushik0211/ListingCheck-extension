@@ -13,6 +13,7 @@ const CRUMBS = {
   furn: { in: ['Home & Kitchen', 'Furniture', 'Living Room Furniture', 'Chairs'], com: ['Home & Kitchen', 'Furniture', 'Dining Room Furniture', 'Chairs'] },
   elec: { in: ['Electronics', 'Mobile Accessories', 'Cases'], com: ['Electronics', 'Cell Phones & Accessories', 'Cases'] },
   kitchen: { in: ['Home & Kitchen', 'Kitchen & Dining', 'Mixer Grinders'], com: ['Home & Kitchen', 'Kitchen & Dining', 'Blenders'] },
+  jeans: { in: ['Clothing & Accessories', 'Men', 'Jeans'], com: ['Clothing, Shoes & Jewelry', 'Men', 'Clothing', 'Jeans'] },
   home: { in: ['Home & Kitchen', 'Bedding', 'Bed Sheets'], com: ['Home & Kitchen', 'Bedding', 'Sheets & Pillowcases'] }
 };
 const AREA = { in: 'rows', com: 'overview' };
@@ -27,7 +28,10 @@ export const LAYERS = [
     a: { o: page(h, 'appN', "Zentra Men's Regular Fit Cotton Shirt", rows(h, [['Fit type', 'Regular']], 'facts')), tier: 'consistent', why: 'title and Fit row agree' },
     b: { o: page(h, 'appN', "Zentra Men's Slim Fit Cotton Shirt", rows(h, [['Fit type', 'Relaxed']], 'facts')), tier: 'inconsistent', why: 'slim against relaxed' },
     c: { o: page(h, 'appN', "Zentra Men's Cotton Shirt", rows(h, [['Fit type', 'Regular']], 'facts')), tier: 'unchecked', why: 'only the row states a fit' },
-    d: { o: page(h, 'appN', "Zentra Men's Skinny Fit Cotton Shirt", rows(h, [['Fit type', 'Slim']], 'facts')), tier: 'note', why: 'skinny and slim are neighbouring classes' }
+    d: { o: page(h, 'appN', "Zentra Men's Skinny Fit Cotton Shirt", rows(h, [['Fit type', 'Slim']], 'facts')), tier: 'note', why: 'skinny and slim are neighbouring classes' },
+    // 0.3.2 range mentions: an A+ fit guide lists the whole range; one A+ sentence about this product still counts.
+    e: { o: page(h, 'jeans', "Zentra Men's Jeans, Blue, 32W", { ...rows(h, [['Fit type', 'Straight']], 'facts'), aplus: 'Find your fit. Straight fit: sits at the waist. Bootcut: flares at the hem. Relaxed fit: room through the seat. Loose fit: roomy all over. Slim fit: close to the leg.' }), tier: 'unchecked', why: 'an A+ fit guide naming five fits is a range mention, ignored' },
+    f: { o: page(h, 'jeans', "Zentra Men's Jeans, Blue, 32W", { ...rows(h, [['Fit type', 'Straight']], 'facts'), aplus: 'This jean has a slim fit.' }), tier: 'inconsistent', why: 'one A+ sentence about this product against the Fit row' }
   }) },
   { layer: 'Size / special size type', attr: 'size-type', build: (h) => ({
     a: { o: page(h, 'dress', "Zentra Women's Plus Size Cotton Dress", rows(h, [['Special size type', 'Plus Size']])), tier: 'consistent', why: 'title and row both say plus' },
@@ -36,15 +40,15 @@ export const LAYERS = [
     d: { o: page(h, 'appN', "Zentra Men's Big & Tall Cotton Shirt", rows(h, [['Special size type', 'Plus Size']])), tier: 'note', why: 'plus with big and tall is a note' }
   }) },
   { layer: 'Size system', attr: 'size-system', build: (h) => (h === 'in' ? {
-    a: { o: page(h, 'shoeN', "Zentra Men's Running Shoes UK 8", { variants: sizeSel('UK 8', ['UK 7', 'UK 8', 'UK 9']) }), tier: 'consistent', why: 'UK in title and selected size' },
-    b: { o: page(h, 'shoeN', "Zentra Men's Running Shoes US 8", { variants: sizeSel('UK 8', ['UK 7', 'UK 8', 'UK 9']) }), tier: 'inconsistent', why: 'US against UK with the same number' },
+    a: { o: page(h, 'shoeN', "Zentra Men's Running Shoes UK 8", { child: "Zentra Men's Running Shoes UK 8", variants: sizeSel('UK 8', ['UK 7', 'UK 8', 'UK 9']) }), tier: 'consistent', why: 'UK in title and selected size' },
+    b: { o: page(h, 'shoeN', "Zentra Men's Running Shoes", { bullets: ['Size: US 8'], variants: sizeSel('UK 8', ['UK 7', 'UK 8', 'UK 9']) }), tier: 'inconsistent', why: 'US against UK with the same number' },
     c: { o: page(h, 'shoeN', "Zentra Men's Running Shoes", { variants: sizeSel('UK 8', ['UK 7', 'UK 8', 'UK 9']) }), tier: 'unchecked', why: 'only the selected size names a system' },
-    d: { o: page(h, 'shoeN', "Zentra Men's Running Shoes US 9", { variants: sizeSel('UK 8', ['UK 7', 'UK 8', 'UK 9']) }), tier: 'consistent', why: 'UK 8 is US 9 under the usual conversion' }
+    d: { o: page(h, 'shoeN', "Zentra Men's Running Shoes", { bullets: ['Size: US 9'], variants: sizeSel('UK 8', ['UK 7', 'UK 8', 'UK 9']) }), tier: 'consistent', why: 'UK 8 is US 9 under the usual conversion' }
   } : {
-    a: { o: page(h, 'shoeN', "Zentra Men's Running Shoes, US 10", { variants: sizeSel('10', ['9', '9.5', '10', '10.5']) }), tier: 'consistent', why: 'a bare 10 is read as US and the title says US 10' },
-    b: { o: page(h, 'shoeN', "Zentra Men's Running Shoes, US 8", { variants: sizeSel('UK 8', ['UK 7', 'UK 8', 'UK 9']) }), tier: 'inconsistent', why: 'US in the title, UK in the selector' },
+    a: { o: page(h, 'shoeN', "Zentra Men's Running Shoes, US 10", { child: "Zentra Men's Running Shoes, US 10", variants: sizeSel('10', ['9', '9.5', '10', '10.5']) }), tier: 'consistent', why: 'a bare 10 is read as US and the title says US 10' },
+    b: { o: page(h, 'shoeN', "Zentra Men's Running Shoes", { bullets: ['Size: US 8'], variants: sizeSel('UK 8', ['UK 7', 'UK 8', 'UK 9']) }), tier: 'inconsistent', why: 'US in a bullet, UK in the selector' },
     c: { o: page(h, 'shoeN', "Zentra Men's Running Shoes", { variants: sizeSel('10 M US', ['9 M US', '10 M US', '11 M US']) }), tier: 'unchecked', why: 'only the selected size names a system' },
-    d: { o: page(h, 'shoeN', "Zentra Men's Running Shoes, UK 9", { variants: sizeSel("Men's 10 US", ["Men's 9 US", "Men's 10 US", "Men's 11 US"]) }), tier: 'consistent', why: "men's US 10 is UK 9 under the usual conversion" }
+    d: { o: page(h, 'shoeN', "Zentra Men's Running Shoes", { bullets: ['Size: UK 9'], variants: sizeSel("Men's 10 US", ["Men's 9 US", "Men's 10 US", "Men's 11 US"]) }), tier: 'consistent', why: "men's US 10 is UK 9 under the usual conversion" }
   }) },
   { layer: 'Size advice (runs small)', attr: 'size-advice', build: (h) => ({
     a: { o: page(h, 'appN', "Zentra Men's Cotton Shirt", { bullets: ['True to size for most buyers'], description: 'The shirt is true to size.' }), tier: 'unchecked', why: 'by design "true to size" alone is silent: the check has no consistent tier' },
@@ -68,13 +72,34 @@ export const LAYERS = [
       ? { o: page(h, 'appN', 'Zentra Unisex Cotton Shirt', rows(h, [['Department', 'Men']])), tier: 'note', why: 'unisex against men is a note' }
       : { o: page(h, 'appN', "Zentra Boys' Cotton Shirt", rows(h, [['Department', 'Big Kids']], 'detailBullets')), tier: 'consistent', why: "boys and Big Kids are compatible age groups" }
   }) },
+  // 0.3.2: the selected size must be the size the title names; no conversion between systems; a range in the title gives no finding.
+  { layer: 'Selected size and title', attr: 'size-title', build: (h) => {
+    const shoeSel = (selected, child) => ({ variants: sizeSel(selected, ['US 9', 'US 10', 'US 11']), ...(child ? { child } : {}) });
+    const child = (title) => '<script>var twisterData = {"childTitles":{"B0SYNTH001":{"asin":"B0SYNTH001","title":"' + title + '"}}};</script>';
+    return {
+      a: { o: page(h, 'shoe', "Zentra Men's Running Shoes, Black", shoeSel('US 10', "Zentra Men's Running Shoes, Black, US 10")), tier: 'consistent', why: 'selector and item title (cart) both say US 10' },
+      b: { o: page(h, 'shoe', "Zentra Men's Running Shoes, Black", shoeSel('US 10', "Zentra Men's Running Shoes, Black, US 9")), tier: 'inconsistent', why: 'US 10 selected, the item title (cart) says US 9' },
+      c: { o: page(h, 'shoe', "Zentra Men's Running Shoes, Black, US 9", shoeSel('US 10')), tier: 'unchecked', why: 'only the parent page title names a size: it describes the family, no finding' },
+      d: { o: page(h, 'shoe', "Zentra Men's Running Shoes", shoeSel('US 10', "Zentra Men's Running Shoes, Sizes 6-12")), tier: 'unchecked', why: 'an item title naming a range is a range mention' },
+      e: { o: page(h, 'shoe', "Zentra Men's Running Shoes, Black", shoeSel('US 10', "Zentra Men's Running Shoes, Black, UK 9")), tier: 'inconsistent', why: 'another system: sizes are not converted' },
+      f: { o: page(h, 'shoe', "Zentra Men's Running Shoes, Black", { ...shoeSel('US 10'), extra: child("Zentra Men's Running Shoes, Black, US 11") }), tier: 'inconsistent', why: "the child ASIN's item title (cart) says US 11" }
+    };
+  } },
   { layer: 'Colour name', attr: 'colour', build: (h) => ({
     a: { o: page(h, 'appN', "Zentra Men's Navy Blue Cotton Shirt", rows(h, [[h === 'in' ? 'Colour' : 'Color', 'Navy Blue']])), tier: 'consistent', why: 'title and Colour/Color row agree' },
     b: { o: page(h, 'appN', "Zentra Men's Blue Cotton Shirt", rows(h, [[h === 'in' ? 'Colour' : 'Color', 'Red']])), tier: 'inconsistent', why: 'blue against red' },
     c: { o: page(h, 'appN', "Zentra Men's Cotton Shirt", rows(h, [[h === 'in' ? 'Colour' : 'Color', 'Red']])), tier: 'unchecked', why: 'only the row names a colour' },
     d: h === 'in'
       ? { o: page(h, 'appN', "Zentra Men's Gray Cotton Shirt", rows(h, [['Colour', 'Grey']])), tier: 'consistent', why: 'gray and grey are one colour' }
-      : { o: page(h, 'appN', "Zentra Men's Grey Cotton Shirt", rows(h, [['Color', 'Gray']])), tier: 'consistent', why: 'gray and grey are one colour' }
+      : { o: page(h, 'appN', "Zentra Men's Grey Cotton Shirt", rows(h, [['Color', 'Gray']])), tier: 'consistent', why: 'gray and grey are one colour' },
+    // 0.3.2 title zones: Brand + Department + Style + Colour + Size; colour words in the brand or line name are ignored.
+    e: { o: page(h, 'jeans', "Aldoro Gold Label Men's Athletic Taper Jeans, Indigo Moonrise, 32W x 30L", { byline: 'Visit the Aldoro Store', child: "Aldoro Gold Label Men's Athletic Taper Jeans, Indigo Moonrise, 32W x 30L", variants: { color_name: { selected: 'Indigo Moonrise (No Stretch)', options: [] } } }), tier: 'consistent', why: "'Gold' is in the line name; the colour zone 'Indigo Moonrise' agrees with the swatch" },
+    f: { o: page(h, 'jeans', "Red Fern Outfitters Men's Slim Jeans, Blue, 32W x 32L", { byline: 'Visit the Red Fern Outfitters Store', child: "Red Fern Outfitters Men's Slim Jeans, Blue, 32W x 32L", variants: { color_name: { selected: 'Blue', options: ['Blue'] } } }), tier: 'consistent', why: "'Red' is in the brand; the colour zone says Blue" },
+    g: { o: page(h, 'jeans', "Zentra Men's Slim Jeans, 32W", { child: "Zentra Men's Slim Jeans, Black, 32W", variants: { color_name: { selected: 'Indigo', options: ['Indigo', 'Black'] } } }), tier: 'inconsistent', why: 'a real colour after the style name in the item title (cart): Black against Indigo' },
+    h: { o: page(h, 'appN', 'Aurelo Black Series Cotton Shirt, Navy Blue, Medium', { byline: 'Brand: Aurelo', child: 'Aurelo Black Series Cotton Shirt, Navy Blue, Medium', variants: { color_name: { selected: 'Navy', options: ['Navy'] } } }), tier: 'consistent', why: "no department: 'Black' in the first half is the line name; 'Navy Blue' next to the size is read" },
+    i: { o: page(h, 'jeans', "Zentra Men's Slim Jeans, 32W", { description: 'Available shades: red, green and white.', bullets: ['Colour: red, green or white'], variants: { color_name: { selected: 'Black', options: ['Black'] } } }), tier: 'unchecked', why: 'a bullet listing three colours is a range mention and is ignored' },
+    j: { o: page(h, 'jeans', "Zentra Men's Slim Jeans, Black, 32W", { variants: { color_name: { selected: 'Blue', options: ['Blue', 'Black'] } } }), tier: 'unchecked', why: 'no item title: the parent page title describes the family and gives no finding' },
+    k: { o: page(h, 'jeans', "Zentra Men's Slim Jeans, Black, 32W", { child: "Zentra Men's Slim Jeans, Blue, 32W", variants: { color_name: { selected: 'Blue', options: ['Blue', 'Black'] } } }), tier: 'consistent', why: 'item title Blue, selected Blue, parent title Black' }
   }) },
   { layer: 'Photo colour', attr: 'colour', build: (h) => ({
     a: { o: page(h, 'appN', 'Zentra Cotton Shirt', { ...rows(h, [[h === 'in' ? 'Colour' : 'Color', 'Blue']]), image: 'SYNTHBLUE01' }), photo: ph([['blue', 0.9]]), tier: 'consistent', why: 'a blue photo against a stated blue' },
@@ -107,7 +132,7 @@ export const LAYERS = [
   }) },
   { layer: 'Assembly', attr: 'assembly', build: (h) => ({
     a: { o: page(h, 'furn', 'Zentra Dining Chair', { bullets: ['No assembly required, comes ready to use'], ...rows(h, [['Assembly required', 'No']]) }), tier: 'consistent', why: 'bullets and row agree on ready to use' },
-    b: { o: page(h, 'furn', 'Zentra Dining Chair', { bullets: ['No assembly required, comes ready to use'], description: 'Easy to assemble in minutes with the tools included.' }), tier: 'inconsistent', why: 'no assembly against easy to assemble' },
+    b: { o: page(h, 'furn', 'Zentra Dining Chair', { bullets: ['No assembly required, comes ready to use'], description: 'This chair is easy to assemble in minutes with the tools included.' }), tier: 'inconsistent', why: 'no assembly against easy to assemble' },
     c: { o: page(h, 'furn', 'Zentra Dining Chair', rows(h, [['Assembly required', 'No']])), tier: 'unchecked', why: 'only the row states assembly' },
     d: { o: page(h, 'furn', 'Zentra Dining Chair', { bullets: ['Assembly required'], description: 'Free installation by technician after delivery.' }), tier: 'consistent', why: 'installation service fits assembly required' }
   }) },
@@ -139,7 +164,11 @@ export const LAYERS = [
     a: { o: page(h, 'appN', 'Zentra Cotton Shirt, Long Sleeve', rows(h, [['Sleeve type', 'Long Sleeve']], 'facts')), tier: 'consistent', why: 'title and row agree' },
     b: { o: page(h, 'appN', 'Zentra Cotton Shirt, Short Sleeve', rows(h, [['Sleeve type', 'Long Sleeve']], 'facts')), tier: 'inconsistent', why: 'short against long sleeve' },
     c: { o: page(h, 'appN', 'Zentra Cotton Shirt', rows(h, [['Sleeve type', 'Long Sleeve']], 'facts')), tier: 'unchecked', why: 'only the row states a sleeve' },
-    d: { o: page(h, 'appN', 'Zentra Cotton Shirt, 3/4 Sleeve', rows(h, [['Sleeve type', 'Long Sleeve']], 'facts')), tier: 'note', why: 'three-quarter against long is a note' }
+    d: { o: page(h, 'appN', 'Zentra Cotton Shirt, 3/4 Sleeve', rows(h, [['Sleeve type', 'Long Sleeve']], 'facts')), tier: 'note', why: 'three-quarter against long is a note' },
+    // 0.3.2 collective mentions: values joined as alternatives in one phrase are not a claim of either value.
+    e: { o: page(h, 'appN', "Zentra Men's Crew Neck Cotton Shirt, Short or Long Sleeve", rows(h, [['Sleeve type', 'Short Sleeve']], 'facts')), tier: 'consistent', why: "'Short or Long Sleeve' is collective; the row value is in the set" },
+    f: { o: page(h, 'appN', "Zentra Men's Crew Neck Cotton Shirt, Short or Long Sleeve", rows(h, [['Sleeve type', 'Sleeveless']], 'facts')), tier: 'note', why: 'the row value is outside the collective set: a Low note' },
+    g: { o: page(h, 'appN', "Zentra Men's Crew Neck Cotton Shirt, Short/Long Sleeve", rows(h, [['Sleeve type', 'Short Sleeve']], 'facts')), tier: 'consistent', why: "'Short/Long Sleeve' with a Short Sleeve row" }
   }) },
   { layer: 'Closure', attr: 'closure', build: (h) => ({
     a: { o: page(h, 'shoeN', 'Zentra Lace-up Shoes', rows(h, [['Closure type', 'Lace-up']], 'facts')), tier: 'consistent', why: 'title and row agree' },

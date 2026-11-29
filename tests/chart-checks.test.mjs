@@ -1,4 +1,4 @@
-﻿// The size-chart checks (i)-(iv) and the customer fit feedback check (0.3.0), on both hosts.
+// The size-chart checks (i)-(iv) and the customer fit feedback check (0.3.0), on both hosts.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dom, factsOf, pick } from './helpers.mjs';
@@ -25,20 +25,26 @@ for (const h of ['in', 'com']) {
     assert.equal(f.risk, 'medium');
     assert.match(f.headline, /Size options offer 2XL, which the size chart does not list/);
   });
-  test(`(i) coverage on ${h}: chart sizes not offered are a note only from two sizes; XXL equals 2XL; no second verdict from the 0.2.0 check`, () => {
-    const wide = chartOf(tableHtml(['Size', 'Chest (in)'], [['XS', '34'], ['S', '36'], ['M', '40'], ['L', '44'], ['XL', '48'], ['XXL', '52']]));
-    const note = pick(run(h, O('M', ['S', 'M', 'L', 'XL']), { chart: wide }), 'chart-coverage');
-    assert.equal(note.tier, 'note');
-    assert.match(note.headline, /lists XS, 2XL, which are not offered/);
-    assert.ok(note.cautions.includes('size-chart-partial'));
-    assert.equal(pick(run(h, O('M', ['XS', 'S', 'M', 'L', 'XL']), { chart: wide }), 'chart-coverage').tier, 'consistent', 'one extra size is fine');
+  test(`(i) coverage on ${h}: chart sizes not offered give no finding (forward matching, 0.3.2); XXL equals 2XL; no second verdict from the 0.2.0 check`, () => {
+    const wide = chartOf(tableHtml(['Size', 'Chest (in)'], [['XS', '34'], ['S', '36'], ['M', '40'], ['L', '44'], ['XL', '48'], ['XXL', '52'], ['3XL', '56']]));
+    // Chart XS-3XL, dropdown S-XL: every offered size is in the chart, so no finding.
+    assert.equal(pick(run(h, O('M', ['S', 'M', 'L', 'XL']), { chart: wide }), 'chart-coverage').tier, 'consistent');
+    assert.equal(pick(run(h, O('M', ['XS', 'S', 'M', 'L', 'XL']), { chart: wide }), 'chart-coverage').tier, 'consistent', 'one extra offered size is fine');
+    // Dropdown includes 4XL, which the chart does not list: a Medium note.
+    const miss = pick(run(h, O('M', ['S', 'M', 'L', 'XL', '4XL']), { chart: wide }), 'chart-coverage');
+    assert.equal(miss.tier, 'note');
+    assert.equal(miss.risk, 'medium');
+    assert.match(miss.headline, /Size options offer 4XL, which the size chart does not list/);
     const all = run(h, O('M', ['S', 'M', 'L', 'XL', 'XXL'], { sizeChart: ['S', 'M', 'L'] }), { chart: wide });
     assert.equal(pick(all, 'chart-coverage').tier, 'consistent');
     assert.equal(pick(all, 'size-chart'), undefined, 'the 0.2.0 size chart check stands down when the chart was read');
   });
   test(`(i) coverage on ${h}: not checkable cases and the image note`, () => {
     const num = chartOf(tableHtml(['Size', 'Waist (cm)'], [['28', '71'], ['30', '76'], ['32', '81']]));
-    assert.equal(pick(run(h, O('M', ['S', 'M', 'L']), { chart: num }), 'chart-coverage').reason, 'system-differs');
+    // Letter sizes are not converted to numbers (0.3.2): a numbers-only chart does not cover M, so this is a Medium note.
+    const alphaVsNum = pick(run(h, O('M', ['S', 'M', 'L']), { chart: num }), 'chart-coverage');
+    assert.equal(alphaVsNum.tier, 'note');
+    assert.equal(alphaVsNum.risk, 'medium');
     assert.equal(pick(run(h, O('M', ['S', 'M', 'L']), { chart: { status: 'image' } }), 'chart-coverage').reason, 'chart-image');
     assert.equal(pick(run(h, O('M', ['S', 'M', 'L']), { chart: { status: 'off' } }), 'chart-coverage').reason, 'chart-off');
     assert.equal(pick(run(h, O('M', ['S', 'M', 'L']), { chart: { status: 'none' } }), 'chart-coverage').reason, 'no-chart');
@@ -47,13 +53,27 @@ for (const h of ['in', 'com']) {
     assert.equal(pick(run(h, O('M', ['S']), { chart: ALPHA }), 'chart-coverage').reason, 'no-data');
   });
 }
-test('(i) coverage: a shoe size found in the chart\'s EU column is covered; free size is ignored', () => {
-  const chart = chartOf(blockHtml('US Shoe', tableHtml(['Brand Size', 'US Size', 'EU Size'], [['8', '8', '41'], ['9', '9', '42.5'], ['10', '10', '44'], ['11', '11', '45']])));
+test('(i) coverage: a UK size found in the chart\'s UK column is covered; sizes are not converted between systems (0.3.2)', () => {
+  const chart = chartOf(blockHtml('EU Shoe', tableHtml(['Brand Size', 'UK Size', 'EU Size'], [['41', '8', '41'], ['42', '9', '42'], ['44', '10', '44'], ['45', '11', '45']])));
   const o = { title: "Zentra Men's Running Shoes", variants: sel('UK 8', ['UK 8', 'UK 9', 'UK 10', 'UK 11']) };
   assert.equal(pick(run('in', { ...o, breadcrumb: SHOE.in }, { chart }), 'chart-coverage').tier, 'consistent');
   const missing = pick(run('in', { ...o, breadcrumb: SHOE.in, variants: sel('UK 8', ['UK 8', 'UK 9', 'UK 10', 'UK 12']) }, { chart }), 'chart-coverage');
   assert.equal(missing.tier, 'note');
   assert.match(missing.headline, /offer 12/);
+  // Dropdown UK 6-12 and a chart with UK and EU columns: every offered size is in the UK column, so no finding.
+  const wide = chartOf(blockHtml('Shoe size chart', tableHtml(['Brand Size', 'UK Size', 'EU Size'], ['6', '7', '8', '9', '10', '11', '12'].map((n) => [n, n, String(Number(n) + 33)]))));
+  const ukAll = { ...o, breadcrumb: SHOE.in, title: "Zentra Men's Running Shoes UK 8", variants: sel('UK 8', ['UK 6', 'UK 7', 'UK 8', 'UK 9', 'UK 10', 'UK 11', 'UK 12']) };
+  const all = run('in', ukAll, { chart: wide });
+  assert.equal(pick(all, 'chart-coverage').tier, 'consistent');
+  assert.equal(pick(all, 'chart-system').tier, 'consistent');
+  // Dropdown UK 8 and an EU-only chart: no conversion, a High finding from the size chart system check; coverage does not report it twice.
+  const euOnly = chartOf(blockHtml('EU Shoe', tableHtml(['Brand Size', 'Foot Length (cm)'], [['41', '26'], ['42', '27'], ['43', '28']])));
+  const eu = run('in', { ...ukAll, variants: sel('UK 8', ['UK 7', 'UK 8', 'UK 9']) }, { chart: euOnly });
+  const sys = pick(eu, 'chart-system');
+  assert.equal(sys.tier, 'inconsistent');
+  assert.equal(sys.risk, 'high');
+  assert.match(sys.headline, /says 'UK 8', but the size chart lists only EU sizes/);
+  assert.equal(pick(eu, 'chart-coverage').tier, 'unchecked');
 });
 test('(ii) system: a US chart against an EU size system is a High apparent inconsistency', () => {
   const us = chartOf(blockHtml('US Shoe', tableHtml(['Brand Size', 'Foot Length (cm)'], [['8', '26'], ['9', '27'], ['10', '28']])));
@@ -61,7 +81,7 @@ test('(ii) system: a US chart against an EU size system is a High apparent incon
   const f = pick(run('in', o, { chart: us }), 'chart-system');
   assert.equal(f.tier, 'inconsistent');
   assert.equal(f.risk, 'high');
-  assert.match(f.headline, /chart is in US sizes, but .* says 'EU 42'/);
+  assert.match(f.headline, /says 'EU 42', but the size chart lists only US sizes/);
   const s = summarize(run('in', o, { chart: us }));
   assert.equal(s.case, 'A');
   assert.match(s.badge, /high-risk/);
@@ -124,7 +144,8 @@ test('chart findings feed the ranking: High and Medium expanded, Low folded unde
   const o = { title: "Zentra Men's Running Shoes EU 42", breadcrumb: SHOE.in, variants: sel('EU 42', ['EU 41', 'EU 42', 'EU 43']), bullets: ['Foot length 26 inches'] };
   const s = summarize(run('in', o, { chart }));
   assert.equal(s.case, 'A');
-  assert.deepEqual(s.hm.map((f) => f.attr).filter((a) => a.startsWith('chart')), ['chart-system', 'chart-coverage']);
+  // The offered EU sizes are in a system the chart does not show: reported once, by chart-system (0.3.2).
+  assert.deepEqual(s.hm.map((f) => f.attr).filter((a) => a.startsWith('chart')), ['chart-system']);
   assert.ok(s.low.some((f) => f.attr === 'chart-units'), 'Low note kept in the folded group');
   const clean = summarize(run('in', { title: "Zentra Men's Cotton Shirt", variants: sel('M', ['S', 'M', 'L', 'XL']), bullets: ['Chest 40 in'] }, { chart: ALPHA }));
   assert.equal(clean.case, 'C');

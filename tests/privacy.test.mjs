@@ -31,3 +31,9 @@ test('the only image-server URLs are the allowlist, the manifest, the CSP and sy
 test('committed fixtures equal the generator output', () => {
   for (const [name, desc] of Object.entries(FIXTURES)) assert.equal(readFileSync(join(ROOT, 'tests/fixtures/synthetic', name + '.html'), 'utf8'), pageHtml(desc) + '\n', name);
 });
+test('the live smoke report is never inside the repository', () => {
+  const files = tracked();
+  assert.ok(!files.some((f) => /live-smoke.*\.(?:md|json)$/.test(f)));
+  const script = readFileSync(join(ROOT, 'scripts/live-smoke.mjs'), 'utf8');
+  assert.match(script, /refuses to write/i);
+});

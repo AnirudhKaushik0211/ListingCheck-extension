@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const BUILD_INFO = Object.freeze({"version":"0.3.0"});
+const BUILD_INFO = Object.freeze({"version":"0.3.2"});
 // ---- urls ----
 // Amazon.in and Amazon.com product URL recognition. One place decides which URLs are product pages and what their ASIN is.
 // The manifest match and exclude patterns are kept consistent with this by tests/manifest.test.mjs.
@@ -69,6 +69,61 @@ function imageIdOf(u) {
   return (String(u).split('/').pop() || '').split('.')[0];
 }
 
+// ---- units ----
+// Whole-unit parsing (0.3.2). Before a check accepts a match it asks whether the matched text is a fragment of a larger unit; if it is,
+// the fragment is not a claim. Rule-based and local: there is no language model in ListingCheck.
+// Units: waist x inseam sizes, size + system, ranges, numbers with units, modifier compounds (non-stretch, sugar-free, leather-look),
+// possessives (women's), model numbers and SKUs, and brand or line names that contain attribute words.
+const BRAND_GUARD = ['Gold Label', 'Red Tape', 'Blue Star', 'Black Diamond', 'Green Tea', 'Silver Jeans', 'White Stag'];
+const unitEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const UNIT_RULES = [
+  ['wxl', /(?<![\w.])\d{2}\s*w?\s*[x\u00d7]\s*\d{2}\s*l?(?![a-z\d])/gi],
+  ['size-system', /(?<![a-z\d])(?:uk|us|eu|eur)\s?\d{1,2}(?:\.\d)?(?![\d])|(?<![\d.])\d{1,2}(?:\.\d)?\s?(?:uk|us|eu)(?![a-z])/gi],
+  ['range', /(?<![\w.])(?:\d+(?:\.\d+)?\s*[-\u2013]\s*\d+(?:\.\d+)?|(?:xxs|xs|s|m|l|xl|xxl|[2-5]xl)\s*[-\u2013]\s*(?:xs|s|m|l|xl|xxl|[2-6]xl))(?![\w/])/gi],
+  ['number-unit', /(?<![\w.])\d+(?:[.,]\d+)?\s?(?:%|g|kg|mg|ml|cm|mm|in|inch(?:es)?|ft|oz|lbs?|count|ct|pcs|mah)(?![a-z])/gi],
+  ['compound', /(?<![a-z-])(?:(?:non|no|anti)-[a-z]+|[a-z]+-(?:free|less|like|look|style|inspired|effect))(?![a-z-])/gi],
+  ['possessive', /(?<![a-z'])[a-z]+'s(?![a-z])/gi],
+  ['sku', /(?<![a-z\d-])(?=[a-z\d-]*\d)(?=[a-z\d-]*[a-z])[a-z\d]+(?:-[a-z\d]+)+(?![a-z\d-])|(?<![a-z\d])[a-z]{1,4}\d{3,}[a-z\d]*(?![a-z\d])/gi],
+  ['brand', new RegExp('(?<![a-z])(?:' + BRAND_GUARD.map((g) => unitEsc(g).replace(/\\? /g, '\\s+')).join('|') + ')(?![a-z])', 'gi')]
+];
+// The same clause is asked about many matches; the last few results are kept.
+const UNIT_CACHE = new Map();
+const UNIT_CACHE_MAX = 64;
+/** All units in a text: [{ kind, start, end, text }]. */
+function unitsIn(text) {
+  const t = String(text || '');
+  const hit = UNIT_CACHE.get(t);
+  if (hit) return hit;
+  const out = unitsScan(t);
+  if (UNIT_CACHE.size >= UNIT_CACHE_MAX) UNIT_CACHE.delete(UNIT_CACHE.keys().next().value);
+  UNIT_CACHE.set(t, out);
+  return out;
+}
+function unitsScan(t) {
+  const out = [];
+  for (const [kind, rx] of UNIT_RULES) {
+    rx.lastIndex = 0;
+    for (const m of t.matchAll(rx)) if (m[0].trim()) out.push({ kind, start: m.index, end: m.index + m[0].length, text: m[0] });
+  }
+  return out;
+}
+/** The unit that strictly contains the span [start, end) of text, or null. kinds limits the unit kinds considered. */
+function fragmentOf(text, start, end, kinds = null) {
+  for (const u of unitsIn(text)) {
+    if (kinds && !kinds.includes(u.kind)) continue;
+    if (u.start <= start && end <= u.end && (u.start < start || end < u.end)) return u;
+  }
+  return null;
+}
+/** The span widened to the end of a unit it runs into, so the phrase shown is the whole unit ("women's workwear", not "women's w"). */
+function wholeSpan(text, start, end) {
+  let e = end;
+  for (const u of unitsIn(text)) if (u.start < e && u.end > e && u.start >= start) e = u.end;
+  const t = String(text || '');
+  while (e < t.length && /[a-z0-9]/i.test(t[e]) && e > 0 && /[a-z0-9]/i.test(t[e - 1])) e++;
+  return [start, e];
+}
+
 // ---- colour-families ----
 // Colour families, name map and adjacency. Families, prototypes, near sets and names come from the owner's sibling listing project (src/families.json there), extended.
 const FAMILIES = ['black', 'white', 'grey', 'brown', 'beige', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink'];
@@ -101,7 +156,7 @@ const NAME_MAP = {
   orange: 'orange', rust: 'orange', coral: 'orange', peach: 'orange', terracotta: 'orange',
   yellow: 'yellow', mustard: 'yellow', gold: 'yellow', golden: 'yellow', lemon: 'yellow',
   green: 'green', olive: 'green', emerald: 'green', lime: 'green', sage: 'green', mint: 'green', forest: 'green', 'bottle green': 'green', mehendi: 'green',
-  blue: 'blue', navy: 'blue', 'navy blue': 'blue', teal: 'blue', turquoise: 'blue', cyan: 'blue', aqua: 'blue', cobalt: 'blue', denim: 'blue', indigo: 'blue', azure: 'blue', 'sky blue': 'blue', 'royal blue': 'blue',
+  blue: 'blue', rinse: 'blue', stonewash: 'blue', 'stone wash': 'blue', 'dark wash': 'blue', 'medium wash': 'blue', 'light wash': 'blue', navy: 'blue', 'navy blue': 'blue', teal: 'blue', turquoise: 'blue', cyan: 'blue', aqua: 'blue', cobalt: 'blue', denim: 'blue', indigo: 'blue', azure: 'blue', 'sky blue': 'blue', 'royal blue': 'blue',
   purple: 'purple', violet: 'purple', lavender: 'purple', plum: 'purple', lilac: 'purple', mauve: 'purple',
   pink: 'pink', rose: 'pink', 'rose gold': 'pink', magenta: 'pink', fuchsia: 'pink', blush: 'pink'
 };
@@ -124,12 +179,15 @@ function colourMentions(text, structured = false) {
     const next = after ? after[1].toLowerCase() : '';
     const prev = /([a-z-]+)\s*$/i.exec(src.slice(0, m.index));
     const prevWord = prev ? prev[1].toLowerCase() : '';
+    // A colour word inside a model number, a waist x inseam size or a brand or line name is not a colour (0.3.2).
+    if (fragmentOf(src, m.index, m.index + m[0].length, ['sku', 'wxl', 'brand'])) continue;
     if (MULTI_SET.has(key)) { out.push({ family: 'multi', raw: m[0], index: m.index }); continue; }
     if (!structured) {
       if (STRUCTURED_ONLY.has(key)) continue;
       if (NOT_COLOUR_NEXT.has(next)) continue;
       if (WOOD_NAMES.has(key) && next === 'wood') continue;
       if (key === 'cream' && prevWord === 'ice') continue;
+      if (key === 'rinse' && (prevWord === 'no' || next === 'free' || next === 'off')) continue;
       if (key === 'rose' && next === 'gold') continue;
       if (key === 'gold' && prevWord === 'rose') continue;
     } else if (key === 'gold' && prevWord === 'rose') continue;

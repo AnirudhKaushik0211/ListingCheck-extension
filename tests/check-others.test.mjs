@@ -11,7 +11,7 @@ const KITCH = ['Home & Kitchen', 'Kitchen & Dining', 'Mixer Grinders'];
 // ---------- assembly ----------
 const a = (o) => checkOf('assembly', { breadcrumb: FURN, ...o });
 test('assembly: no assembly required against self assembly is an apparent inconsistency', () => {
-  const f = a({ title: 'Zentra Sofa', bullets: ['No assembly required, comes ready to use'], description: 'Easy to assemble in minutes with the tools included.' });
+  const f = a({ title: 'Zentra Sofa', bullets: ['No assembly required, comes ready to use'], description: 'This sofa is easy to assemble in minutes with the tools included.' });
   assert.equal(f.tier, 'inconsistent');
   assert.equal(f.risk, 'low');
   assert.equal(a({ title: 'Zentra Sofa', rows: [['Assembly required', 'Yes']], bullets: ['Self assembly with a simple guide'] }).tier, 'consistent');

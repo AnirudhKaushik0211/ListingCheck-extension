@@ -17,6 +17,23 @@ const MAX_CRUMBS = 8;
 const MAX_OPTIONS = 40;
 const DESCRIPTION_SELECTORS = ['#productDescription', '#productDescription_feature_div'];
 const APLUS_SELECTORS = ['#aplus', '#aplus_feature_div', '#aplusBatch', '[data-feature-name="aplus"]'];
+// Brand-level A+ modules ("From the brand", brand story, category tiles) describe the brand, not this product, and are not read (0.3.2).
+const APLUS_BRAND_SELECTORS = '#aplusBrandStory_feature_div, [id*="brandStory" i], [class*="brand-story" i], [class*="brandStory" i], [class*="carousel" i]';
+const APLUS_BRAND_HEAD_RX = /^(?:from the brand|brand story|our story|explore more(?: from [^]*)?|shop the collection|shop (?:by|other) categor(?:y|ies)|our categories|more from [^]*|visit the store)$/i;
+const APLUS_MODULE = '.aplus-module, [class*="aplus-module"], [class*="apm-"], [data-module-id], section';
+/** A+ text without the brand-level modules. */
+export function aplusText(el) {
+  const c = el.cloneNode(true);
+  for (const x of c.querySelectorAll(APLUS_BRAND_SELECTORS)) x.remove();
+  for (const h of c.querySelectorAll('h1, h2, h3, h4, h5, h6, .a-text-bold, strong')) {
+    if (!h.isConnected) continue;
+    const t = tidy(textOf(h, 200));
+    if (t.length > 60 || !APLUS_BRAND_HEAD_RX.test(t)) continue;
+    const mod = h.closest(APLUS_MODULE);
+    (mod && mod !== c ? mod : h.parentElement && h.parentElement !== c ? h.parentElement : h).remove();
+  }
+  return textOf(c, MAX_SECTION_READ * 2);
+}
 
 function safe(name, fn, fallback) {
   try { return fn(); } catch (e) {
@@ -117,6 +134,43 @@ function readVariants(doc, market) {
   }
   return { selected, options };
 }
+function readBrands(doc, rows) {
+  const out = [];
+  const by = doc.querySelector('#bylineInfo');
+  if (by) {
+    const t = tidy(textOf(by, 300));
+    const m = /^visit the (.+?) store$/i.exec(t) || /^brand\s*:\s*(.+)$/i.exec(t);
+    if (m) out.push(clip(m[1].trim(), 80));
+  }
+  for (const label of ['brand', 'manufacturer']) {
+    const r = rows.find((x) => x.label.toLowerCase() === label);
+    if (r) out.push(clip(r.value, 80));
+  }
+  return [...new Set(out.filter(Boolean))];
+}
+/**
+ * The item title of the selected child ASIN, as it reads in the cart, without touching the cart: the page's embedded variation data
+ * for this ASIN, an Item name row, or the document title when it differs from the product title. Null when none is present.
+ */
+export function readChildTitle(doc, asin, rows, productTitle) {
+  if (asin) {
+    const rx = new RegExp('"' + asin + '"\\s*:\\s*\\{[^{}]{0,2000}?"(?:title|itemTitle|productTitle|itemName)"\\s*:\\s*"([^"\\\\]{5,300})"');
+    for (const s of doc.querySelectorAll('script:not([src])')) {
+      const t = clip(s.textContent || '', MAX_SCRIPT_READ);
+      if (!t.includes(asin)) continue;
+      const m = rx.exec(t);
+      if (m) return clip(tidy(m[1]), MAX_TITLE);
+    }
+  }
+  const row = rows.find((r) => /^item (?:model )?name$/i.test(r.label));
+  if (row) return clip(row.value, MAX_TITLE);
+  // Amazon document titles read "Amazon.com: <title>: <store>", "<title> at Amazon Men's Clothing store" or "<title> | Amazon.com".
+  const dt = tidy(String(doc.title || '').replace(/^amazon\.(?:com|in)\s*:\s*/i, '').replace(/\s+(?:at\s+amazon\b.*|\|\s*amazon\.(?:com|in).*)$/i, '').replace(/\s*:\s+[^:]*$/, ''));
+  // The document title counts only when it names the same product (the first two words agree) and differs from the product title.
+  const firstWords = (s) => s.toLowerCase().split(/\s+/).slice(0, 2).join(' ');
+  if (dt && productTitle && firstWords(dt) === firstWords(productTitle) && dt.toLowerCase() !== productTitle.toLowerCase() && !productTitle.toLowerCase().startsWith(dt.toLowerCase())) return clip(dt, MAX_TITLE);
+  return null;
+}
 function readSizeChart(doc, market) {
   const selectors = '#sizeChartFlyoutTable, #size-chart-table, [id*="size-chart" i] table, .size-chart table';
   let table = doc.querySelector(selectors);
@@ -169,7 +223,7 @@ export function readMainImage(doc) {
 /** Never throws for missing nodes. Returns PageFacts. */
 export function readPage(doc, pathname, search, hostname = 'www.amazon.in') {
   const facts = {
-    asin: asinFromUrl(hostname, pathname || '', search || ''), market: marketOf(hostname) || 'in',
+    brands: [], childTitle: null, asin: asinFromUrl(hostname, pathname || '', search || ''), market: marketOf(hostname) || 'in',
     hasTitle: false, titleText: '', bullets: [], rows: [], description: '', aplus: '', breadcrumb: [],
     variants: { selected: {}, options: {} }, sizeChart: null, chartRead: null, fitFeedback: null, category: 'other', mainImage: null, photo: null
   };
@@ -185,13 +239,15 @@ export function readPage(doc, pathname, search, hostname = 'www.amazon.in') {
     facts.bullets = [...items].slice(0, MAX_BULLETS).map((li) => clip(textOf(li, 3000), MAX_BULLET)).filter(Boolean);
   }, null);
   facts.rows = safe('details', () => readDetailRows(doc), []);
+  facts.brands = safe('brand', () => readBrands(doc, facts.rows), []);
+  facts.childTitle = safe('child-title', () => readChildTitle(doc, facts.asin, facts.rows, facts.titleText), null);
   facts.description = safe('description', () => {
     const el = firstElement(doc, DESCRIPTION_SELECTORS);
     return el ? stripLegal(clip(textOf(el, MAX_SECTION_READ * 2), MAX_SECTION_READ)) : '';
   }, '');
   facts.aplus = safe('aplus', () => {
     const el = firstElement(doc, APLUS_SELECTORS);
-    return el ? stripLegal(clip(textOf(el, MAX_SECTION_READ * 2), MAX_SECTION_READ)) : '';
+    return el ? stripLegal(clip(aplusText(el), MAX_SECTION_READ)) : '';
   }, '');
   facts.breadcrumb = safe('breadcrumb', () => readBreadcrumb(doc), []);
   facts.variants = safe('variants', () => readVariants(doc, facts.market), { selected: {}, options: {} });

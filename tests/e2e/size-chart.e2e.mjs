@@ -1,4 +1,4 @@
-﻿// Real browser test (Edge and Chrome) for 0.3.0: automatic size-chart reading and customer fit feedback, on amazon.in and amazon.com.
+// Real browser test (Edge and Chrome) for 0.3.0: automatic size-chart reading and customer fit feedback, on amazon.in and amazon.com.
 // Pages are synthetic and served through context.route; nothing reaches the real Amazon.
 // Scenarios: (a) chart embedded in the page (strategy A), (b) chart behind a pop-up that is never visible (strategy B), (c) US/EU conflict is High,
 // (d) "Runs small 60%" with no size advice is a High note, (e) "True to size" is clean, (f) option off means no chart reading, (g) the one same-origin request.
@@ -174,7 +174,7 @@ for (const channel of CHANNELS) {
           assert.match(await pill(page), /high-risk inconsisten/);
           await page.locator('button.pill').click();
           const text = await card(page, 'chart-system').innerText();
-          assert.match(text, /Listing says 'EU 42' \(.+\) \u2014 but the size chart is in US sizes, with no conversion\./);
+          assert.match(text, /Listing says 'EU 42' \(.+\) \u2014 but the size chart lists only US sizes\./);
           assert.match(text, /Return risk: High/);
           assert.equal(await card(page, 'chart-system').getAttribute('data-lc-tier'), 'inconsistent');
           await page.close();

@@ -1,6 +1,6 @@
 {
   "name": "listingcheck-extension",
-  "version": "0.3.0",
+  "version": "0.3.2",
   "private": true,
   "description": "Local-only browser extension: flags apparent attribute inconsistencies inside one Amazon.in or Amazon.com listing.",
   "type": "module",
